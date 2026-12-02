@@ -263,7 +263,7 @@
 </head>
 <body>
 <header>
-  <h1>فيم أنفقت؟</h1>
+  <h1 id="appTitle">فيم أنفقت؟</h1>
   <div class="net-chip" id="headerNet"></div>
 </header>
 
@@ -415,6 +415,8 @@
 <script>
 (function(){
 'use strict';
+var APP_NAME='فيم أنفقت؟'; // اسم التطبيق: اتغيّر من السطر ده بس
+document.title=APP_NAME;document.getElementById('appTitle').textContent=APP_NAME;
 var STORE_KEY='masarifi.v1';
 var CATS=['أكل','مواصلات','فواتير','شغل','اشتراكات','الصحة','التسوق','الترفيه','التعليم','الأسرة','السفر','السحب النقدي','استثمار','تأمينات','أخرى'];
 var KEYWORDS={
