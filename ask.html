@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f766e"><title>ابعت طلب</title>
+<style>
+@font-face{font-family:'Cairo';font-weight:400;src:url(fonts/Cairo-400.woff) format('woff')}
+@font-face{font-family:'Cairo';font-weight:700;src:url(fonts/Cairo-700.woff) format('woff')}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Cairo',Tahoma,Arial,sans-serif;background:#f5f2ee;color:#1c1917;max-width:480px;margin:0 auto;padding:24px 16px;min-height:100vh}
+h1{font-size:22px;margin-bottom:6px}p.s{color:#78716c;margin-bottom:18px;line-height:1.8}
+.c{background:#fff;border:1px solid #e7e2dc;border-radius:16px;padding:14px;margin-bottom:14px}
+textarea{width:100%;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:17px;min-height:90px;resize:none;background:#faf8f5}
+button{font:inherit;font-weight:700;border:none;border-radius:12px;padding:12px 16px;font-size:16px;cursor:pointer}
+.p{background:#0f766e;color:#fff;width:100%;margin-top:10px}.r{background:#fdeaea;color:#b91c1c;width:100%}.r.on{background:#b91c1c;color:#fff;animation:p 1s infinite}
+@keyframes p{50%{opacity:.6}}.m{margin-top:10px;color:#15803d;font-weight:700;min-height:22px}.e{color:#b91c1c}
+audio{width:100%;margin-top:10px}.or{text-align:center;color:#78716c;margin:6px 0}
+</style></head><body>
+<h1 id="h">طلب جديد</h1><p class="s" id="s">اكتب اللي محتاجه أو سجّل رسالة صوتية (لحد دقيقة).</p>
+<div id="box" hidden>
+ <div class="c"><textarea id="t" maxlength="500" placeholder="اكتب طلبك هنا..."></textarea><button class="p" id="st">ابعت</button></div>
+ <div class="or">أو</div>
+ <div class="c"><button class="r" id="rec">🎙️ اضغط وسجّل</button><div id="tm" class="s" style="margin:8px 0 0;text-align:center"></div><audio id="au" controls hidden></audio><button class="p" id="sa" hidden>ابعت الصوت</button></div>
+ <div class="m" id="m"></div>
+</div>
+<script>
+var API='https://masarifi-api.mohamedsabriwork.workers.dev';var code=new URLSearchParams(location.search).get('c')||'';
+function $(i){return document.getElementById(i)}
+function msg(t,bad){var m=$('m');m.textContent=t;m.className='m'+(bad?' e':'')}
+fetch(API+'/api/ask/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
+ $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
+$('st').onclick=function(){var v=$('t').value.trim();if(!v)return;$('st').disabled=true;
+ fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v})}).then(function(r){if(!r.ok)throw 0;$('t').value='';msg('اتبعت ✅');$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
+var mr,chunks=[],blob=null,tick,sec=0,stream;
+function stop(){if(mr&&mr.state==='recording')mr.stop();clearInterval(tick)}
+$('rec').onclick=function(){
+ if(mr&&mr.state==='recording'){stop();return}
+ navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];mr=new MediaRecorder(s);
+  mr.ondataavailable=function(e){chunks.push(e.data)};
+  mr.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});
+   $('au').src=URL.createObjectURL(blob);$('au').hidden=false;$('sa').hidden=false;$('rec').classList.remove('on');$('rec').textContent='🎙️ سجّل من جديد'};
+  mr.start();sec=0;$('rec').classList.add('on');$('rec').textContent='⏹ اضغط للإيقاف';$('au').hidden=true;$('sa').hidden=true;
+  tick=setInterval(function(){sec++;$('tm').textContent=sec+' / 60 ث';if(sec>=60)stop()},1000)
+ }).catch(function(){msg('لازم تسمح بالميكروفون',1)})};
+$('sa').onclick=function(){if(!blob)return;$('sa').disabled=true;
+ fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;msg('الصوت اتبعت ✅');$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
+</script></body></html>
