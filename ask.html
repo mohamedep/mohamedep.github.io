@@ -35,7 +35,7 @@ audio{width:100%;margin-top:10px}
  <div class="c" style="display:flex;gap:10px"><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">الكمية (اختياري)<input id="qy" type="text" maxlength="30" placeholder="مثلاً: 2 كيلو" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">بكام (اختياري)<input id="bd" type="text" inputmode="decimal" maxlength="10" placeholder="جنيه" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label></div>
  <div class="c"><textarea id="t" maxlength="500" placeholder="اكتب طلبك هنا..."></textarea><button class="p" id="st">ابعت</button></div>
  <div class="or">أو</div>
- <div class="c"><button class="r" id="rec">🎙️ اضغط وسجّل</button><div id="tm" class="s" style="margin:8px 0 0;text-align:center"></div><audio id="au" controls hidden></audio><button class="p" id="sa" hidden>ابعت الصوت</button></div>
+ <div class="c"><button class="r" id="rec">🎙️ اضغط وسجّل</button><div class="s" style="margin:8px 0 0;text-align:center;font-size:12.5px">قول مثلاً: «قلقاس، الكمية 2 كيلو، بكام 40» وهيتكتب في الخانات</div><div id="tm" class="s" style="margin:8px 0 0;text-align:center"></div><audio id="au" controls hidden></audio><button class="p" id="sa" hidden>ابعت الصوت</button></div>
  <div class="m" id="m"></div>
  <h2 id="lh">طلباتك</h2><div id="ls"></div>
 </div>
@@ -63,7 +63,71 @@ $('st').onclick=function(){var v=$('t').value.trim();if(!v)return;$('st').disabl
  fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v,qty:$('qy').value.trim(),budget:bnum()})}).then(function(r){if(!r.ok)throw 0;$('t').value='';$('qy').value='';$('bd').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
 var mr,chunks=[],blob=null,tick,sec=0,stream;
 function stop(){if(mr&&mr.state==='recording')mr.stop();clearInterval(tick)}
+var SRc=window.SpeechRecognition||window.webkitSpeechRecognition,useSR=!!SRc,sr=null;
+var VP=(function(){
+function nz(s){return String(s||'').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ـ/g,'');}
+function dg(s){return s.replace(/[٠-٩]/g,function(d){return String(d.charCodeAt(0)-1632)}).replace(/٫/g,'.').replace(/٬/g,'');}
+var W={};
+function add(v,l){l.split(' ').forEach(function(w){W[nz(w)]=v;});}
+add(0,'صفر');add(1,'واحد واحده');add(2,'اتنين اثنين اثنان تنين');add(3,'تلاته ثلاثه تلات ثلاث');add(4,'اربعه اربع');add(5,'خمسه خمس');add(6,'سته ست');add(7,'سبعه سبع');add(8,'تمانيه ثمانيه تمن ثمان');add(9,'تسعه تسع');add(10,'عشره عشر');
+add(11,'احداشر حداشر احدعشر');add(12,'اتناشر اثناعشر');add(13,'تلتاشر');add(14,'اربعتاشر');add(15,'خمستاشر');add(16,'ستاشر');add(17,'سبعتاشر');add(18,'تمنتاشر');add(19,'تسعتاشر');
+add(20,'عشرين');add(30,'تلاتين ثلاثين');add(40,'اربعين');add(50,'خمسين');add(60,'ستين');add(70,'سبعين');add(80,'تمانين ثمانين');add(90,'تسعين');
+add(100,'ميه مايه ماءه مئه');add(200,'ميتين مئتين مايتين');add(300,'تلتميه ثلاثمايه');add(400,'ربعميه');add(500,'خمسميه');add(600,'ستميه');add(700,'سبعميه');add(800,'تمنميه');add(900,'تسعميه');
+add(1000,'الف');add(2000,'الفين');add(0.5,'نص نصف');add(0.25,'ربع');
+function numTok(t){t=nz(t);if(Object.prototype.hasOwnProperty.call(W,t))return W[t];if(t.length>2&&t[0]==='و'&&Object.prototype.hasOwnProperty.call(W,t.slice(1)))return W[t.slice(1)];return null;}
+function conv(s){
+  var tk=dg(s).split(/\s+/).filter(Boolean),out=[],run=null;
+  function flush(){if(run!==null){out.push(String(run));run=null;}}
+  for(var i=0;i<tk.length;i++){
+    var t=tk[i],v=numTok(t);
+    if(v===null){flush();out.push(t);continue;}
+    var base=nz(t).replace(/^و(?=.)/,'');
+    if(v===1000&&base==='الف'){run=(run===null||run===0)?1000:run*1000;continue;}
+    if(v===100&&run!==null&&run>=1&&run<=9&&Number.isInteger(run)&&run<10&&base==='ميه'){run=run*100;continue;}
+    if(v===0.5||v===0.25){ if(run!==null&&Number.isInteger(run))run=run+v;else if(t[0]==='و'){flush();out.push(t);}else{flush();run=v;} continue;}
+    run=(run===null?0:run)+v;
+  }
+  flush();return out.join(' ');
+}
+var QK=['الكميه','كميه','الكميه'],PK=['بكام','بكم','السعر','سعر'];
+function kind(t){t=nz(t).replace(/[،,.؟?]/g,'');if(t==='الكميه'||t==='كميه')return 'q';if(t==='بكام'||t==='بكم'||t==='السعر'||t==='سعر')return 'p';return '';}
+function parse(raw){
+  var tk=dg(String(raw||'')).trim().split(/\s+/).filter(Boolean);
+  var seg=[{k:'t',w:[]}];
+  tk.forEach(function(t){var k=kind(t);if(k){seg.push({k:k,w:[]});}else seg[seg.length-1].w.push(t);});
+  var o={text:'',qty:'',price:''};
+  seg.forEach(function(s){
+    var str=s.w.join(' ').trim();
+    if(s.k==='t'){o.text=(o.text+' '+str).trim();}
+    else if(s.k==='q'){var c=conv(str).replace(/^(هي|هو|:|=)\s*/,'');if(c)o.qty=o.qty?o.qty+' '+c:c;}
+    else{var ws=conv(str).split(/\s+/).filter(Boolean),pi=-1;for(var i=0;i<ws.length;i++){if(/^\d+(?:\.\d+)?$/.test(ws[i])){pi=i;break;}}
+      if(pi>=0&&!o.price){o.price=ws[pi];var rest=ws.slice(pi+1);if(rest.length&&/^(جنيه|جنيها|جنيهات|ج|ج\.م|EGP)$/.test(rest[0]))rest.shift();if(rest.length)o.text=(o.text+' '+rest.join(' ')).trim();}}
+  });
+  if(!o.text&&!o.qty&&!o.price)o.text=String(raw||'').trim();
+  return o;
+}
+return {parse:parse,conv:conv};
+})();
+
+function vfill(txt){var o=VP.parse(txt);$('t').value=o.text;$('qy').value=o.qty;$('bd').value=o.price;$('tm').textContent='راجع الحقول وابعت ✅';}
+function srToggle(){
+ if(sr){sr.stop();return}
+ var r=new SRc(),fin='',shown='',err='',t0=Date.now();sr=r;r.lang='ar-EG';r.interimResults=true;r.continuous=true;
+ r.onresult=function(e){var im='';for(var i=e.resultIndex;i<e.results.length;i++){var x=e.results[i];if(x.isFinal)fin+=' '+x[0].transcript;else im+=x[0].transcript}shown=(fin+' '+im).trim();$('tm').textContent=shown;};
+ r.onerror=function(e){err=e.error||'x'};
+ r.onend=function(){clearTimeout(lim);sr=null;$('rec').classList.remove('on');$('rec').textContent='🎙️ سجّل من جديد';
+  var txt=(fin.trim()||shown);
+  if(!txt){$('tm').textContent='';
+   if(err==='not-allowed'||err==='service-not-allowed'||err==='audio-capture'){msg('لازم تسمح بالميكروفون',1)}
+   else if(err&&err!=='no-speech'&&err!=='aborted'){useSR=false;msg('تحويل الصوت لكلام مش شغال، هنسجّل رسالة صوتية ونبعتها',1)}
+   else msg('مسمعتش حاجة، جرّب تاني',1);
+   return}
+  vfill(txt)};
+ var lim=setTimeout(function(){if(sr)sr.stop()},60000);
+ try{r.start();$('rec').classList.add('on');$('rec').textContent='⏹ اضغط للإيقاف';$('tm').textContent='سامعك...'}catch(e){sr=null;useSR=false;msg('تحويل الصوت مش شغال',1)}
+}
 $('rec').onclick=function(){
+ if(useSR){srToggle();return}
  if(mr&&mr.state==='recording'){stop();return}
  navigator.mediaDevices.getUserMedia({audio:true}).then(function(s){stream=s;chunks=[];mr=new MediaRecorder(s);
   mr.ondataavailable=function(e){chunks.push(e.data)};
