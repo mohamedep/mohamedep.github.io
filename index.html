@@ -342,7 +342,7 @@
 <body>
 <header>
   <h1 id="appTitle">فيم أنفقت؟</h1>
-  <div class="hd-right"><div class="net-chip" id="headerNet"></div><button id="menuBtn" aria-label="القائمة">⋮</button></div>
+  <div class="hd-right"><button id="menuBtn" aria-label="القائمة">⋮</button></div>
 </header>
 <div id="topMenu" hidden><button id="mAcc">👤 الحساب</button><button id="mSet">⚙️ الإعدادات</button></div>
 <div id="accScreen" class="panel" hidden><div class="ph"><button class="pback" aria-label="رجوع">→</button><h2>الحساب</h2></div><div class="pb" id="accBody"></div></div>
@@ -374,6 +374,12 @@
       <div class="total-line">
         <span class="label" id="todayLabel">مصروف النهاردة</span>
         <span class="big" id="todayTotal">0 <small>جنيه</small></span>
+      </div>
+    </div>
+    <div class="card" id="netCard" hidden>
+      <div class="total-line">
+        <span class="label">صافي الشهر</span>
+        <span class="big" id="todayNet"></span>
       </div>
     </div>
     <div class="card">
@@ -797,8 +803,8 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
   inNet.innerHTML=fmt(curNet)+' <small>جنيه</small>';
   inNet.className='big '+(curNet>=0?'net-pos':'net-neg');
 
-  var hn=$('headerNet');
-  if(state.income.length){hn.textContent='صافي الشهر: '+fmt(curNet)+' ج';}else{hn.textContent='';}
+  var nc=$('netCard');
+  if(state.income.length){nc.hidden=false;var tn=$('todayNet');tn.innerHTML=fmt(curNet)+' <small>جنيه</small>';tn.className='big '+(curNet>=0?'net-pos':'net-neg');}else{nc.hidden=true;}
 }
 
 var incIdx=0;
@@ -1625,7 +1631,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
-'مصروف النهاردة':"Today's spending",'جنيه':'EGP','ج.م':'EGP','مصروف الشهر':"This month's spending",'حد الشهر (اختياري):':'Monthly limit (optional):','من غير حد':'No limit',
+'مصروف النهاردة':"Today's spending",'جنيه':'EGP','ج.م':'EGP','مصروف الشهر':"This month's spending",'صافي الشهر':'Net this month','حد الشهر (اختياري):':'Monthly limit (optional):','من غير حد':'No limit',
 'إجمالي الدخل':'Total income','الكروت اللي عينها مفتوحة بس هي اللي بتتحسب':'Only cards with the eye open are counted','ضيف مصدر دخل':'Add income source',
 'الاسم (زي: شغل الشركة)':'Name (e.g. Salary)','المبلغ':'Amount','ضيف':'Add','الصافي الشهر ده (الدخل − المصاريف)':'Net this month (income − expenses)','باقي عليك الشهر ده':'Left to pay this month',
 'ضيف دين أو قسط شهري':'Add a debt or monthly installment','الاسم (زي: قسط، إيجار)':'Name (e.g. installment, rent)','القسط':'Installment',
