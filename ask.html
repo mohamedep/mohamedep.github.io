@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0f766e"><title>ابعت طلب</title>
+<link rel="manifest" id="mf" href="data:application/json,%7B%7D">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<script>(function(){try{var o=location.origin+'/';var m={name:'ابعت طلب',short_name:'ابعت طلب',lang:'ar',dir:'rtl',id:location.href,start_url:location.href,scope:o+'ask.html',display:'standalone',background_color:'#f5f2ee',theme_color:'#0f766e',icons:[{src:o+'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},{src:o+'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},{src:o+'icon-maskable-512.png',sizes:'512x512',type:'image/png',purpose:'maskable'}]};document.getElementById('mf').href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));}catch(e){}})();</script>
 <style>
 @font-face{font-family:'Cairo';font-weight:400;src:url(fonts/Cairo-400.woff) format('woff')}
 @font-face{font-family:'Cairo';font-weight:700;src:url(fonts/Cairo-700.woff) format('woff')}
@@ -17,7 +21,15 @@ audio{width:100%;margin-top:10px}
 .it input{width:26px;height:26px;flex:none;accent-color:#15803d;margin-top:2px}.it.d{opacity:.55;border-right:4px solid #15803d}.it.d .tx{text-decoration:line-through}
 .it .bd{flex:1;min-width:0}.it .tm2{font-size:12px;color:#78716c;margin-bottom:4px}.it .tx{font-size:16px;line-height:1.7;word-break:break-word}.it .pl{background:#e0f2f0;color:#0f766e;padding:8px 14px;font-size:14px;margin-top:6px}
 .lt{font-weight:700;margin:12px 4px 6px;font-size:14px}.em2{color:#78716c;text-align:center;padding:16px}.or{text-align:center;color:#78716c;margin:6px 0}
-</style></head><body>
+#kb{position:absolute;top:10px;left:10px;background:transparent;font-size:26px;line-height:1;padding:4px 12px;color:#1c1917}
+#km{position:absolute;top:48px;left:10px;background:#fff;border:1px solid #e7e2dc;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);z-index:5;min-width:210px}
+#km button{display:block;width:100%;background:none;text-align:right;padding:13px 16px;font-size:15px;color:#1c1917}
+#kh{background:#fff;border:1px solid #e7e2dc;border-radius:14px;padding:14px;margin-bottom:14px;line-height:1.9;font-size:15px}
+#kh b{display:block;margin-bottom:4px}
+</style></head><body style="position:relative">
+<button id="kb" aria-label="القائمة">⋮</button>
+<div id="km" hidden><button id="ka">📲 إضافة إلى الشاشة الرئيسية</button></div>
+<div id="kh" hidden></div>
 <h1 id="h">طلب جديد</h1><p class="s" id="s">اكتب اللي محتاجه أو سجّل رسالة صوتية (لحد دقيقة).</p>
 <div id="box" hidden>
  <div class="c"><textarea id="t" maxlength="500" placeholder="اكتب طلبك هنا..."></textarea><button class="p" id="st">ابعت</button></div>
@@ -27,6 +39,20 @@ audio{width:100%;margin-top:10px}
  <h2 id="lh">طلباتك</h2><div id="ls"></div>
 </div>
 <script>
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;});
+window.addEventListener('appinstalled',function(){dp=null;});
+(function(){var kb=document.getElementById('kb'),km=document.getElementById('km'),kh=document.getElementById('kh');
+kb.onclick=function(e){e.stopPropagation();km.hidden=!km.hidden;};
+document.addEventListener('click',function(){km.hidden=true;});
+document.getElementById('ka').onclick=function(){
+ km.hidden=true;
+ if(window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone){kh.hidden=false;kh.innerHTML='<b>الصفحة دي متضافة بالفعل ✅</b>';return;}
+ if(dp){dp.prompt();dp.userChoice.then(function(){dp=null;});return;}
+ var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ kh.hidden=false;
+ kh.innerHTML=ios?'<b>إضافة إلى الشاشة الرئيسية</b>١. دوس على زرار المشاركة ⬆️ تحت في سفاري.<br>٢. اختار «إضافة إلى الشاشة الرئيسية».<br>٣. دوس «إضافة».':'<b>إضافة إلى الشاشة الرئيسية</b>١. دوس على ⋮ فوق في المتصفح (كروم).<br>٢. اختار «إضافة إلى الشاشة الرئيسية» أو «تثبيت التطبيق».<br>٣. دوس «إضافة».';
+ setTimeout(function(){kh.scrollIntoView({block:'center'});},50);};
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});})();
 var API='https://masarifi-api.mohamedsabriwork.workers.dev';var code=new URLSearchParams(location.search).get('c')||'';
 function $(i){return document.getElementById(i)}
 function msg(t,bad){var m=$('m');m.textContent=t;m.className='m'+(bad?' e':'')}
