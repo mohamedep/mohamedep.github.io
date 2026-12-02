@@ -867,7 +867,17 @@ function renderReqs(l){
   });
 }
 var _lv='';function pollReq(){if(state.tab!=='req'||document.hidden||!navigator.onLine||!rtok()||localStorage.getItem('masarifi.hasinv')==='')return;rapi('/api/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==_lv){_lv=d.v;loadReq();setTimeout(loadReq,3000);setTimeout(loadReq,10000);}}).catch(function(){});}
-setInterval(pollReq,1000);
+var _ws=null,_wsOk=false,_wsN=0,_wsBack=1000;
+function wsKick(){if(state.tab==='req'){pollReq();setTimeout(pollReq,700);}else{bgCheck(false);setTimeout(function(){bgCheck(false);},700);}}
+function wsOpen(){try{if(_ws||!rtok()||WORKER_URL.indexOf('__')===0||localStorage.getItem('masarifi.hasinv')===''||!window.WebSocket)return;
+var w=new WebSocket(WORKER_URL.replace('https','wss')+'/api/ws?t='+encodeURIComponent(rtok()));_ws=w;
+w.onopen=function(){_wsOk=true;_wsBack=1000;};
+w.onmessage=function(e){if(e.data!=='pong')wsKick();};
+w.onclose=w.onerror=function(){_wsOk=false;if(_ws===w){_ws=null;setTimeout(wsOpen,_wsBack);_wsBack=Math.min(_wsBack*2,60000);}};}catch(e){}}
+setInterval(function(){if(_ws&&_wsOk){try{_ws.send('ping');}catch(e){}}},30000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){wsOpen();}});
+setTimeout(wsOpen,800);setInterval(wsOpen,15000);
+setInterval(function(){_wsN++;if(_wsOk&&_wsN%10)return;pollReq();},1000);
 /* نقطة حمرا + هزة لما حد يضيف أو يعلّم طلب (والتطبيق مفتوح) */
 function rsig(l){return l.map(function(r){return r.id+(r.done?'1':'0');}).sort().join(',');}
 function setDot(on){var b=document.querySelector('nav button[data-tab=req]');if(b)b.classList.toggle('has-new',!!on);}
@@ -885,7 +895,7 @@ function bgCheck(first){
     });
   }).catch(function(){});
 }
-setInterval(function(){bgCheck(false);},5000);setTimeout(function(){bgCheck(true);},1500);
+setInterval(function(){if(_wsOk&&Math.random()>0.2)return;bgCheck(false);},5000);setTimeout(function(){bgCheck(true);},1500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)bgCheck(true);});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&state.tab==='req')loadReq();});window.addEventListener('focus',function(){if(state.tab==='req')loadReq();});
 var _invBusy=false;
