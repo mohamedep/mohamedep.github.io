@@ -759,16 +759,19 @@ function renderReqs(l){
     var c=document.createElement('div');c.className='card';if(r.done){c.style.opacity='.55';c.style.borderRight='4px solid #2e9e5b';}
     var h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
     h.textContent=(r.done?'✅ ':'')+r.from+' · '+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-    c.appendChild(h);
-    if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;c.appendChild(t);}
+    var top=document.createElement('div');top.style.cssText='display:flex;align-items:flex-start;gap:12px';
+    var ck=document.createElement('input');ck.type='checkbox';ck.checked=!!r.done;ck.style.cssText='width:26px;height:26px;margin-top:2px;flex:none;accent-color:#2e9e5b';ck.setAttribute('aria-label','اتجاب');
+    ck.onchange=function(){rapi('/api/request/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:ck.checked})}).then(loadReq);};
+    var body=document.createElement('div');body.style.cssText='flex:1;min-width:0';
+    top.appendChild(ck);top.appendChild(body);c.appendChild(top);
+    body.appendChild(h);
+    if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;body.appendChild(t);}
     if(r.audio){var a=document.createElement('button');a.className='icon-btn';a.style.cssText='width:auto;padding:0 14px;font-size:14px';a.textContent='▶ شغّل الصوت';
-      a.onclick=function(){a.textContent='...';rapi('/api/audio/'+r.id).then(function(x){return x.blob();}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();a.textContent='▶ شغّل تاني';}).catch(function(){a.textContent='الصوت مش متاح';});};c.appendChild(a);}
+      a.onclick=function(){a.textContent='...';rapi('/api/audio/'+r.id).then(function(x){return x.blob();}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();a.textContent='▶ شغّل تاني';}).catch(function(){a.textContent='الصوت مش متاح';});};body.appendChild(a);}
     var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
-    var dn=document.createElement('button');dn.className='icon-btn';dn.style.cssText='width:auto;padding:0 12px;font-size:13px';dn.textContent=r.done?'رجّعه':'اتجاب ✓';
-    dn.onclick=function(){rapi('/api/request/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:!r.done})}).then(loadReq);};
     var dl=document.createElement('button');dl.className='icon-btn';dl.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';dl.textContent='امسح';
     dl.onclick=function(){if(confirm('تمسح الطلب؟'))rapi('/api/request/'+r.id,{method:'DELETE'}).then(loadReq);};
-    row.appendChild(dn);row.appendChild(dl);c.appendChild(row);b.appendChild(c);
+    row.appendChild(dl);c.appendChild(row);b.appendChild(c);
   });
 }
 $('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
