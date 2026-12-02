@@ -239,6 +239,20 @@
   .ce-btns .ce-save{background:var(--accent); color:#fff; border-color:var(--accent)}
   .ce-btns .ce-del{color:var(--red)}
   .ce-btns [hidden]{display:none}
+  .lk-img{padding:0 !important}
+  .lk-glass{margin-top:46px;padding:12px 14px;background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.4)}
+  .lk-glass.dark{background:rgba(0,0,0,.4);color:#fff}
+  .dg-more{border:none;background:transparent;font-size:20px;font-weight:700;cursor:pointer;color:var(--muted);padding:0 6px;line-height:1}
+  .lk-f{display:flex;flex-direction:column;gap:8px;text-align:start}
+  .lk-f h3{font-size:17px;font-weight:700;margin-bottom:2px}
+  .lk-f input[type=text]{border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;font-family:inherit;font-weight:700;outline:none;background:var(--card);color:var(--ink)}
+  .lk-f label{font-size:13px;color:var(--muted);font-weight:700;margin-top:4px}
+  .lk-sw{display:flex;flex-wrap:wrap;gap:8px}
+  .lk-sw button{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0;font-size:13px;color:var(--muted);background:var(--card2)}
+  .lk-sw button.on{box-shadow:0 0 0 3px var(--ink)}
+  .lk-img-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .lk-img-row button,.lk-img-row .pick{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  .lk-prev{width:48px;height:48px;border-radius:10px;background-size:cover;background-position:center;border:1px solid var(--line)}
   .dg-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:10px}
   .dg-top{display:flex; align-items:center; gap:10px}
   .dg-top .nm{flex:1; font-size:16px; font-weight:700; min-width:0}
@@ -757,9 +771,85 @@ function incCard(c){
   var menuBtn=document.createElement('button');menuBtn.textContent='⋮';menuBtn.title='خيارات';
   menuBtn.onclick=function(ev){ev.stopPropagation();openIncMenu(c,menuBtn);};
   var acts=d.querySelector('.iacts');acts.appendChild(menuBtn);
+  lkApply(d,c,'inc');
   return d;
 }
 
+
+/* ===== شكل الكروت (لون + صورة) مشترك: الدخل والديون والصناديق ===== */
+var LK_PRE=[['#14a085','#0b6b5e'],['#3b82f6','#1d4ed8'],['#8b5cf6','#6d28d9'],['#ec4899','#be185d'],['#ef4444','#b91c1c'],['#f59e0b','#d97706'],['#22c55e','#15803d'],['#64748b','#334155']];
+var LK_IMG='masarifi.img.';
+function lkGet(id){try{return localStorage.getItem(LK_IMG+id)||'';}catch(e){return '';}}
+function lkSet(id,v){try{if(v)localStorage.setItem(LK_IMG+id,v);else localStorage.removeItem(LK_IMG+id);return true;}catch(e){return false;}}
+function lkApply(el,item,kind){
+  var p=LK_PRE[item.color];
+  if(p){
+    if(kind==='inc'){el.style.background='linear-gradient(135deg,'+p[0]+','+p[1]+')';}
+    else{el.style.background='linear-gradient(135deg,color-mix(in srgb,'+p[0]+' 20%,var(--card)),color-mix(in srgb,'+p[1]+' 12%,var(--card)))';el.style.borderInlineStart='5px solid '+p[0];}
+  }
+  var im=lkGet(item.id);
+  if(im){
+    var g=document.createElement('div');g.className='lk-glass'+(kind==='inc'?' dark':'');
+    while(el.firstChild)g.appendChild(el.firstChild);
+    el.appendChild(g);el.classList.add('lk-img');
+    el.style.backgroundImage='url("'+im+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';
+  }
+}
+function lkResize(file,cb){
+  var fr=new FileReader();
+  fr.onload=function(){var img=new Image();img.onload=function(){
+    var mx=600,w=img.width,h=img.height,r=Math.min(1,mx/Math.max(w,h));w=Math.round(w*r);h=Math.round(h*r);
+    var cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);
+    cb(cv.toDataURL('image/jpeg',0.72));};
+    img.onerror=function(){cb('');};img.src=fr.result;};
+  fr.onerror=function(){cb('');};fr.readAsDataURL(file);
+}
+/* o: {title, amtLabel, amtVal, allowZero, onSave(name,amt)} */
+function lkEdit(item,o){
+  var old=document.getElementById('dlgBg');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='dlgBg';bg.dir='rtl';
+  var bx=document.createElement('div');bx.id='dlgBox';bx.setAttribute('role','dialog');
+  var f=document.createElement('div');f.className='lk-f';
+  var h=document.createElement('h3');h.textContent=o.title;f.appendChild(h);
+  var l1=document.createElement('label');l1.textContent='الاسم';f.appendChild(l1);
+  var ni=document.createElement('input');ni.type='text';ni.maxLength=40;ni.value=item.name;f.appendChild(ni);
+  var l2=document.createElement('label');l2.textContent=o.amtLabel;f.appendChild(l2);
+  var ai=document.createElement('input');ai.type='text';ai.inputMode='decimal';ai.value=o.amtVal?String(o.amtVal):'';f.appendChild(ai);
+  var l3=document.createElement('label');l3.textContent='اللون';f.appendChild(l3);
+  var col=item.color;var sw=document.createElement('div');sw.className='lk-sw';
+  function paintSw(){[].forEach.call(sw.children,function(b,i){b.classList.toggle('on',(i-1)===(col==null?-1:col));});}
+  var b0=document.createElement('button');b0.type='button';b0.textContent='✕';b0.title='تلقائي';b0.onclick=function(){col=null;paintSw();};sw.appendChild(b0);
+  LK_PRE.forEach(function(p,i){var b=document.createElement('button');b.type='button';b.style.background='linear-gradient(135deg,'+p[0]+','+p[1]+')';b.onclick=function(){col=i;paintSw();};sw.appendChild(b);});
+  f.appendChild(sw);paintSw();
+  var l4=document.createElement('label');l4.textContent='صورة الخلفية (اختياري)';f.appendChild(l4);
+  var img=lkGet(item.id),imgChanged=false;
+  var row=document.createElement('div');row.className='lk-img-row';
+  var prev=document.createElement('div');prev.className='lk-prev';
+  var pick=document.createElement('button');pick.type='button';pick.textContent='اختار صورة';
+  var fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.style.display='none';
+  var rm=document.createElement('button');rm.type='button';rm.textContent='شيل الصورة';
+  var msg=document.createElement('div');msg.style.cssText='font-size:12px;color:#c0392b';
+  function paintImg(){prev.style.display=img?'':'none';prev.style.backgroundImage=img?'url("'+img+'")':'';rm.style.display=img?'':'none';}
+  pick.onclick=function(){fi.click();};
+  fi.onchange=function(){var fl=fi.files&&fi.files[0];if(!fl)return;lkResize(fl,function(d){if(!d){msg.textContent='الصورة دي مش شغالة، جرب غيرها';return;}msg.textContent='';img=d;imgChanged=true;paintImg();});};
+  rm.onclick=function(){img='';imgChanged=true;paintImg();};
+  row.appendChild(prev);row.appendChild(pick);row.appendChild(rm);row.appendChild(fi);f.appendChild(row);f.appendChild(msg);paintImg();
+  var bs=document.createElement('div');bs.id='dlgBtns';
+  function close(){bg.remove();}
+  var ok=document.createElement('button');ok.type='button';ok.className='ok';ok.textContent='حفظ';
+  ok.onclick=function(){
+    var n=ni.value.trim();if(!n){ni.focus();return;}
+    var a=numOf(ai.value);if(!a&&!(o.allowZero&&(ai.value.trim()===''||+toLatin(ai.value)===0))){ai.focus();return;}
+    if(imgChanged&&!lkSet(item.id,img)){msg.textContent='مساحة الجهاز مش كفاية للصورة';return;}
+    if(col==null)delete item.color;else item.color=col;
+    close();o.onSave(n,a||0);save();render();
+  };
+  var cn=document.createElement('button');cn.type='button';cn.textContent='إلغاء';cn.onclick=close;
+  bs.appendChild(ok);bs.appendChild(cn);
+  bx.appendChild(f);bx.appendChild(bs);bg.appendChild(bx);
+  bg.addEventListener('click',function(e){if(e.target===bg)close();});
+  document.body.appendChild(bg);
+}
 var incMenuEl=null;
 function closeIncMenu(){if(incMenuEl){incMenuEl.remove();incMenuEl=null;}}
 document.addEventListener('click',closeIncMenu);
@@ -779,9 +869,9 @@ function openIncMenu(c,anchor){
   closeIncMenu();
   var m=document.createElement('div');m.className='inc-menu';
   function item(txt,fn,danger){var b=document.createElement('button');b.textContent=txt;if(danger)b.className='danger';b.onclick=function(ev){ev.stopPropagation();closeIncMenu();fn();};m.appendChild(b);}
-  item('تعديل',function(){startEditIncome(c);});
+  item('تعديل',function(){lkEdit(c,{title:'تعديل الدخل',amtLabel:'المبلغ',amtVal:c.amount,onSave:function(n,a){c.name=n;c.amount=a;}});});
   item(c.included?'إخفاء من الإجمالي':'إظهار في الإجمالي',function(){c.included=!c.included;save();render();});
-  item('مسح',function(){askC('تمسح «'+c.name+'»؟','مسح',function(){state.income=state.income.filter(function(x){return x.id!==c.id;});save();render();});},true);
+  item('حذف',function(){askC('تمسح «'+c.name+'»؟','مسح',function(){state.income=state.income.filter(function(x){return x.id!==c.id;});lkSet(c.id,'');save();render();});},true);
   document.body.appendChild(m);
   var r=anchor.getBoundingClientRect();
   var mh=m.offsetHeight,mw=m.offsetWidth;
@@ -1203,14 +1293,14 @@ function renderDebts(){
   state.debts.forEach(function(d){
     tot+=d.amount;var paid=!!(d.paid&&d.paid[m]);if(paid)paidSum+=d.amount;
     var c=document.createElement('div');c.className='dg-card'+(paid?' paid':'');
-    c.innerHTML='<div class="dg-top"><span class="nm"></span><span class="am">'+fmt(d.amount)+' جنيه</span><button class="dg-del" title="امسح">🗑️</button></div>';
+    c.innerHTML='<div class="dg-top"><span class="nm"></span><span class="am">'+fmt(d.amount)+' جنيه</span><button class="dg-more" title="خيارات">⋮</button></div>';
     c.querySelector('.nm').textContent=d.name;
-    c.querySelector('.dg-del').onclick=function(){askC('تمسح «'+d.name+'»؟','مسح',function(){state.debts=state.debts.filter(function(x){return x.id!==d.id;});save();render();});};
+    (function(mb){mb.onclick=function(ev){ev.stopPropagation();openRowMenu(mb,[['تعديل',function(){lkEdit(d,{title:'تعديل القسط',amtLabel:'المبلغ كل شهر',amtVal:d.amount,onSave:function(n,a){d.name=n;d.amount=a;}});}],['حذف',function(){askC('تمسح «'+d.name+'»؟','مسح',function(){state.debts=state.debts.filter(function(x){return x.id!==d.id;});lkSet(d.id,'');save();render();});},true]]);};})(c.querySelector('.dg-more'));
     var lb=document.createElement('label');lb.className='dg-chk';
     var ck=document.createElement('input');ck.type='checkbox';ck.checked=paid;
     ck.onchange=function(){d.paid=d.paid||{};if(ck.checked)d.paid[m]=true;else delete d.paid[m];save();render();};
     lb.appendChild(ck);lb.appendChild(document.createTextNode(' اتدفع الشهر ده'));
-    c.appendChild(lb);L.appendChild(c);
+    c.appendChild(lb);lkApply(c,d,'dg');L.appendChild(c);
   });
   if(!state.debts.length)L.appendChild(emptyState('ضيف الأقساط والديون اللي عليك كل شهر، زي القسط والإيجار.'));
   $('debtRemain').innerHTML=fmt(tot-paidSum)+' <small>جنيه</small>';
@@ -1228,15 +1318,14 @@ function renderBoxes(){
   state.boxes.forEach(function(b){
     var bal=bxBal(b);tot+=bal;var am=bxAmt(b,monthStr());
     var c=document.createElement('div');c.className='dg-card';
-    c.innerHTML='<div class="dg-top"><input class="bx-nm" type="text" maxlength="40"><button class="dg-del" title="امسح">🗑️</button></div><div class="bx-bal"><span>الرصيد:</span> <b class="'+(bal<0?'net-neg':'')+'">'+fmt(bal)+'</b> <span>جنيه</span></div><div class="dg-sub"><span>بيتحط فيه كل شهر:</span> <input class="bx-am" type="text" inputmode="decimal" placeholder="0"> <span>جنيه</span></div><div class="g-add"><input class="bx-w" type="text" inputmode="decimal" placeholder="صرفت من الصندوق كام؟"><button>اسحب</button></div><div class="bx-log"></div>';
-    var nm=c.querySelector('.bx-nm');nm.value=b.name;nm.onchange=function(){var v=nm.value.trim();if(v){b.name=v;save();}else nm.value=b.name;};
-    var ai=c.querySelector('.bx-am');ai.value=am?String(am):'';ai.onchange=function(){var n=numOf(ai.value);setBoxAmt(b,n||0);save();render();};
-    c.querySelector('.dg-del').onclick=function(){askC('تمسح «'+b.name+'»؟','مسح',function(){state.boxes=state.boxes.filter(function(x){return x.id!==b.id;});save();render();});};
+    c.innerHTML='<div class="dg-top"><span class="nm bx-nm"></span><button class="dg-more" title="خيارات">⋮</button></div><div class="bx-bal"><span>الرصيد:</span> <b class="'+(bal<0?'net-neg':'')+'">'+fmt(bal)+'</b> <span>جنيه</span></div><div class="dg-sub"><span>بيتحط فيه كل شهر:</span> <b>'+fmt(am)+'</b> <span>جنيه</span></div><div class="g-add"><input class="bx-w" type="text" inputmode="decimal" placeholder="صرفت من الصندوق كام؟"><button>اسحب</button></div><div class="bx-log"></div>';
+    c.querySelector('.bx-nm').textContent=b.name;
+    (function(mb){mb.onclick=function(ev){ev.stopPropagation();openRowMenu(mb,[['تعديل',function(){lkEdit(b,{title:'تعديل الصندوق',amtLabel:'المبلغ كل شهر',amtVal:am,allowZero:true,onSave:function(n,a){b.name=n;setBoxAmt(b,a||0);}});}],['حذف',function(){askC('تمسح «'+b.name+'»؟','مسح',function(){state.boxes=state.boxes.filter(function(x){return x.id!==b.id;});lkSet(b.id,'');save();render();});},true]]);};})(c.querySelector('.dg-more'));
     var wi=c.querySelector('.bx-w');
     c.querySelector('.g-add button').onclick=function(){var n=numOf(wi.value);if(!n)return;b.w=b.w||[];b.w.push({id:uid(),d:todayStr(new Date()),a:n});save();render();};
     var lg=c.querySelector('.bx-log');
     (b.w||[]).slice(-5).reverse().forEach(function(x){var r=document.createElement('div');r.className='bx-row';var sp=document.createElement('span');sp.textContent='− '+fmt(x.a)+' · '+new Intl.DateTimeFormat(LOCN,{day:'numeric',month:'long'}).format(new Date(x.d+'T12:00:00'));var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.title='شيل';rm.onclick=function(){b.w=b.w.filter(function(y){return y.id!==x.id;});save();render();};r.appendChild(sp);r.appendChild(rm);lg.appendChild(r);});
-    L.appendChild(c);
+    lkApply(c,b,'dg');L.appendChild(c);
   });
   if(!state.boxes.length)L.appendChild(emptyState('اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).'));
   $('boxTotal').innerHTML=fmt(tot)+' <small>جنيه</small>';
@@ -1380,7 +1469,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
