@@ -1055,6 +1055,23 @@ function renderGoals(){
 $('debtAdd').onclick=function(){var n=$('debtName').value.trim(),a=numOf($('debtAmt').value);if(!n||!a)return;state.debts.push({id:uid(),name:n,amount:a,paid:{}});$('debtName').value='';$('debtAmt').value='';save();render();};
 $('goalAdd').onclick=function(){var n=$('goalName').value.trim(),a=numOf($('goalTarget').value);if(!n||!a)return;state.goals.push({id:uid(),name:n,target:a,saved:0});$('goalName').value='';$('goalTarget').value='';save();render();};
 
+
+(function(){
+  var ids=['addScreen','catSheet','catEdit'],on={},skip=0;
+  function vis(i){return !$(i).hidden;}
+  function closeIt(i){if(i==='catEdit')closeCatEdit();else if(i==='addScreen')closeAdd();else $(i).hidden=true;}
+  ids.forEach(function(i){
+    new MutationObserver(function(){
+      if(vis(i)&&!on[i]){on[i]=true;history.pushState({ov:i},'');}
+      else if(!vis(i)&&on[i]){on[i]=false;skip++;history.back();}
+    }).observe($(i),{attributes:true,attributeFilter:['hidden']});
+  });
+  window.addEventListener('popstate',function(){
+    if(skip>0){skip--;return;}
+    var top=['catEdit','catSheet','addScreen'].filter(function(i){return on[i]&&vis(i);})[0];
+    if(top){on[top]=false;closeIt(top);}
+  });
+})();
 load();
 render();
 })();
