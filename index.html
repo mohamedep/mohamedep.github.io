@@ -751,10 +751,14 @@ function renderInv(l){
 function renderReqs(l){
   var b=$('reqList');b.innerHTML='';
   if(!l.length){b.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return;}
-  l.forEach(function(r){
-    var c=document.createElement('div');c.className='card';if(r.done)c.style.opacity='.55';
+  var pend=l.filter(function(r){return !r.done;}),fin=l.filter(function(r){return r.done;});
+  function hd(t){var d=document.createElement('div');d.style.cssText='font-weight:700;margin:14px 4px 6px;font-size:14px';d.textContent=t;b.appendChild(d);}
+  if(pend.length)hd('⏳ مستنية ('+pend.length+')');else b.insertAdjacentHTML('beforeend','<div class="empty">مفيش طلبات مستنية 🎉</div>');
+  pend.concat(fin).forEach(function(r,i){
+    if(r.done&&i===pend.length)hd('✅ اتجابت ('+fin.length+')');
+    var c=document.createElement('div');c.className='card';if(r.done){c.style.opacity='.55';c.style.borderRight='4px solid #2e9e5b';}
     var h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
-    h.textContent=r.from+' · '+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    h.textContent=(r.done?'✅ ':'')+r.from+' · '+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
     c.appendChild(h);
     if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;c.appendChild(t);}
     if(r.audio){var a=document.createElement('button');a.className='icon-btn';a.style.cssText='width:auto;padding:0 14px;font-size:14px';a.textContent='▶ شغّل الصوت';
