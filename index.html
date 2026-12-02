@@ -166,6 +166,8 @@
   }
   nav button .ic{font-size:20px}
   nav button.active{color:var(--accent)}
+  nav button[data-tab=req]{position:relative}
+  nav button[data-tab=req].has-new::after{content:'';position:absolute;top:4px;left:calc(50% + 6px);width:11px;height:11px;border-radius:50%;background:#e03131;border:2px solid var(--card)}
 
   #addScreen{position:fixed; inset:0; background:var(--bg); z-index:50; display:flex; flex-direction:column;
     max-width:480px; margin:0 auto}
@@ -762,7 +764,7 @@ function switchTab(t){
   state.tab=t;
   ['today','month','income','debts','goals','req'].forEach(function(x){$('tab-'+x).hidden=(x!==t);});
   document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t);});
-  if(t==='req')loadReq();
+  if(t==='req'){setDot(false);loadReq();}
 }
 
 /* ===== الطلبات (Worker) ===== */
@@ -794,7 +796,7 @@ function renderInv(l){
   });
 }
 function renderReqs(l){
-  window._rl=l;var sg=JSON.stringify(l);if(sg===window._rs)return;window._rs=sg;
+  window._rl=l;if(state.tab==='req'){try{localStorage.setItem('masarifi.seen',rsig(l));}catch(e){}setDot(false);}var sg=JSON.stringify(l);if(sg===window._rs)return;window._rs=sg;
   var b=$('reqList');b.innerHTML='';
   if(!l.length){b.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return;}
   var pend=l.filter(function(r){return !r.done;}),fin=l.filter(function(r){return r.done;});
@@ -821,7 +823,26 @@ function renderReqs(l){
   });
 }
 var _lv='';function pollReq(){if(state.tab!=='req'||document.hidden||!navigator.onLine||!rtok())return;rapi('/api/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==_lv){_lv=d.v;loadReq();}}).catch(function(){});}
-setInterval(pollReq,2000);document.addEventListener('visibilitychange',function(){if(!document.hidden&&state.tab==='req')loadReq();});window.addEventListener('focus',function(){if(state.tab==='req')loadReq();});
+setInterval(pollReq,2000);
+/* نقطة حمرا + هزة لما حد يضيف أو يعلّم طلب (والتطبيق مفتوح) */
+function rsig(l){return l.map(function(r){return r.id+(r.done?'1':'0');}).sort().join(',');}
+function setDot(on){var b=document.querySelector('nav button[data-tab=req]');if(b)b.classList.toggle('has-new',!!on);}
+var _bv='',_bsig=null;
+function bgCheck(first){
+  if(state.tab==='req'||document.hidden||!navigator.onLine||!rtok()||WORKER_URL.indexOf('__')===0)return;
+  rapi('/api/ver').then(function(r){return r.json();}).then(function(d){
+    if(!first&&d.v===_bv)return;_bv=d.v;
+    return rapi('/api/requests').then(function(r){return r.json();}).then(function(l){
+      var s=rsig(l),seen=null;try{seen=localStorage.getItem('masarifi.seen');}catch(e){}
+      if(seen===null){try{localStorage.setItem('masarifi.seen',s);}catch(e){}seen=s;}
+      if(s!==seen){setDot(true);if(_bsig!==null&&s!==_bsig){try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}}}
+      _bsig=s;
+    });
+  }).catch(function(){});
+}
+setInterval(function(){bgCheck(false);},5000);setTimeout(function(){bgCheck(true);},1500);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)bgCheck(true);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&state.tab==='req')loadReq();});window.addEventListener('focus',function(){if(state.tab==='req')loadReq();});
 $('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
   rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(){reqNote('معرفناش نعمل اللينك.');});};
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){state.range=b.dataset.r;render();};});
