@@ -240,8 +240,10 @@
   .ce-btns .ce-del{color:var(--red)}
   .ce-btns [hidden]{display:none}
   .lk-img{padding:0 !important}
-  .lk-glass{margin-top:46px;padding:12px 14px;background:color-mix(in srgb,var(--card) 72%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid rgba(255,255,255,.4)}
-  .lk-glass.dark{background:rgba(0,0,0,.4);color:#fff}
+  .lk-glass{margin-top:46px;padding:12px 14px;background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-top:1px solid rgba(255,255,255,.7);color:#1f2937}
+  .lk-glass *:not(input):not(button):not(.net-neg){color:#1f2937 !important}
+  .lk-glass .dg-more,.lk-glass .iacts button{color:#1f2937 !important;background:rgba(0,0,0,.1)}
+  .lk-glass .dg-more{background:transparent}
   .dg-more{border:none;background:transparent;font-size:20px;font-weight:700;cursor:pointer;color:var(--muted);padding:0 6px;line-height:1}
   .lk-f{display:flex;flex-direction:column;gap:8px;text-align:start}
   .lk-f h3{font-size:17px;font-weight:700;margin-bottom:2px}
@@ -789,7 +791,7 @@ function lkApply(el,item,kind){
   }
   var im=lkGet(item.id);
   if(im){
-    var g=document.createElement('div');g.className='lk-glass'+(kind==='inc'?' dark':'');
+    var g=document.createElement('div');g.className='lk-glass';
     while(el.firstChild)g.appendChild(el.firstChild);
     el.appendChild(g);el.classList.add('lk-img');
     el.style.backgroundImage='url("'+im+'")';el.style.backgroundSize='cover';el.style.backgroundPosition='center';
