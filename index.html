@@ -77,7 +77,7 @@
   .row .time{font-size:11px; color:var(--muted)}
   .row-ico{width:38px; height:38px; border-radius:50%; background:linear-gradient(145deg,var(--accent2),var(--accent)); color:#fff; display:flex; align-items:center; justify-content:center; font-size:17px; flex:none; box-shadow:0 1px 3px rgba(15,118,110,.35)}
   .row-ico .ic-svg{width:20px; height:20px; stroke-width:2.1}
-  .day-head{display:flex; justify-content:space-between; align-items:baseline; padding:12px 2px 2px; font-size:13px; color:var(--muted); font-weight:700}
+  .day-head{display:flex; justify-content:space-between; align-items:baseline; padding:0 2px 2px; font-size:13px; color:var(--muted); font-weight:700}
   .day-head .dh-total{color:var(--ink)}
   .mini-btn{
     border:none; background:transparent; cursor:pointer; font-size:15px; padding:4px; border-radius:8px;
@@ -336,7 +336,7 @@
     <div class="card">
       <div id="todayBars"></div>
     </div>
-    <div class="card" id="todayListCard"><div id="todayList"></div></div>
+    <div id="todayListCard"><div id="todayList"></div></div>
   </section>
 
   <section id="tab-month" hidden>
@@ -361,7 +361,7 @@
     <div class="card">
       <div id="catBars"></div>
     </div>
-    <div class="card" id="monthListCard">
+    <div id="monthListCard">
       <div id="monthList"></div>
     </div>
   </section>
@@ -624,7 +624,7 @@ function render(){
   var rng=state.range||'day';
   var now=new Date(), today=todayStr(now), startStr;
   if(rng==='day'){startStr=today;}
-  else if(rng==='week'){var back=(now.getDay()+1)%7;var sd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back);startStr=todayStr(sd);}
+  else if(rng==='week'){var back=(now.getDay()+2)%7;var sd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back);startStr=todayStr(sd);}
   else{startStr=monthStr(now)+'-01';}
   var todays=state.expenses.filter(function(e){return e.date>=startStr&&e.date<=today;}).sort(function(a,b){return b.ts-a.ts;});
   var tTotal=todays.reduce(function(s,e){return s+e.amount;},0);
@@ -647,16 +647,16 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
   var tl=$('todayList');tl.innerHTML='';
   var tds={};todays.forEach(function(e){tds[e.date]=(tds[e.date]||0)+e.amount;});
   var tby=todays.slice().sort(function(a,b){return a.date===b.date?b.ts-a.ts:(a.date<b.date?1:-1);});
-  var tlast=null;
+  var tlast=null,tcard=null;
   tby.forEach(function(e){
     if(e.date!==tlast){
-      tlast=e.date;
+      tlast=e.date;tcard=document.createElement('div');tcard.className='card';tl.appendChild(tcard);
       var h=document.createElement('div');h.className='day-head';
       h.innerHTML='<span class="dh-date"></span><span class="dh-total">'+fmt(tds[e.date])+'</span>';
       h.querySelector('.dh-date').textContent=new Intl.DateTimeFormat(LOCN,{weekday:'long',day:'numeric',month:'long'}).format(new Date(e.date+'T12:00:00'));
-      tl.appendChild(h);
+      tcard.appendChild(h);
     }
-    tl.appendChild(expRow(e));
+    tcard.appendChild(expRow(e));
   });
   $('todayListCard').style.display=todays.length?'':'none';
 
@@ -713,16 +713,16 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
   var ml=$('monthList');ml.innerHTML='';
   var daySums={};monthExp.forEach(function(e){daySums[e.date]=(daySums[e.date]||0)+e.amount;});
   var byDay=monthExp.slice().sort(function(a,b){return a.date===b.date?b.ts-a.ts:(a.date<b.date?1:-1);});
-  var lastDay=null;
+  var lastDay=null,mcard=null;
   byDay.forEach(function(e){
     if(e.date!==lastDay){
-      lastDay=e.date;
+      lastDay=e.date;mcard=document.createElement('div');mcard.className='card';ml.appendChild(mcard);
       var h=document.createElement('div');h.className='day-head';
       h.innerHTML='<span class="dh-date"></span><span class="dh-total">'+fmt(daySums[e.date])+'</span>';
       h.querySelector('.dh-date').textContent=new Intl.DateTimeFormat(LOCN,{weekday:'long',day:'numeric',month:'long'}).format(new Date(e.date+'T12:00:00'));
-      ml.appendChild(h);
+      mcard.appendChild(h);
     }
-    ml.appendChild(expRow(e));
+    mcard.appendChild(expRow(e));
   });
   $('monthListCard').style.display=monthExp.length?'':'none';
 
@@ -1274,6 +1274,7 @@ function doBackup(manual){
 }
 function doRestore(c){localStorage.setItem(STORE_KEY,c.data);localStorage.setItem('masarifi.bkat',String(c.at));location.reload();}
 function afterLogin(){
+  gateDone();
   return wapi('/api/backup').then(function(c){
     if(c&&c.at){
       if(!localHas()){accMsg('بنرجّع نسختك…');doRestore(c);return;}
@@ -1298,11 +1299,12 @@ function loadGsi(){
   document.head.appendChild(sc);
 }
 function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
-var accOpened=false;
+var accOpened=false,gateOn=false;function gateDone(){gateOn=false;try{localStorage.setItem('masarifi.gate','1');}catch(e){}}
 function renderAcc(){
   var b=$('accBody');if(!b)return;b.innerHTML='';var ss=sessGet();var c=mk('div','card');
   if(!ss){
-    c.appendChild(mk('div','','أنت مش مسجّل دخول'));c.firstChild.style.cssText='font-weight:700;margin-bottom:6px';
+    if(gateOn){var wl=mk('div','','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.');wl.style.cssText='font-weight:700;margin-bottom:12px;line-height:1.7';c.appendChild(wl);}
+    c.appendChild(mk('div','','أنت مش مسجّل دخول'));c.lastChild.style.cssText='font-weight:700;margin-bottom:6px';
     c.appendChild(mk('div','note','سجّل دخول بحساب جوجل عشان نحفظ نسخة من بياناتك وتفتحها من أي جهاز.'));
     var g=mk('div');g.id='gbtn';g.style.cssText='margin-top:14px;display:flex;justify-content:center;min-height:44px';c.appendChild(g);
     b.appendChild(c);
@@ -1312,6 +1314,7 @@ function renderAcc(){
       fetch(WORKER_URL+'/api/link/redeem',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:v})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){sessSet(d);afterLogin();}).catch(function(){accMsg('الكود غلط أو خلص وقته.');});};c2.appendChild(bt);
     b.appendChild(c2);
     b.appendChild(mk('div','acc-m',''));b.lastChild.id='accMsg';
+    if(gateOn){var sk=mk('button','acc-b','كمّل من غير تسجيل');sk.onclick=function(){gateDone();$('accScreen').hidden=true;};b.appendChild(sk);}
     if(accOpened)loadGsi();if(gsiReady){try{google.accounts.id.renderButton(g,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:260,locale:'ar'});}catch(e){}}
     return;
   }
@@ -1330,6 +1333,10 @@ function renderAcc(){
 }
 document.getElementById('mAcc').addEventListener('click',function(){accOpened=true;renderAcc();});
 renderAcc();
+(function(){var as=$('accScreen');var pb=as.querySelector('.pback');if(pb)pb.addEventListener('click',function(){if(gateOn)gateDone();});
+if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(location.search)){gateOn=true;accOpened=true;as.hidden=false;renderAcc();}})();
+(function(){var as=$('accScreen');var pb=as.querySelector('.pback');if(pb)pb.addEventListener('click',function(){if(gateOn)gateDone();});
+if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(location.search)){gateOn=true;accOpened=true;as.hidden=false;renderAcc();}})();
 (function(){
   var ids=['addScreen','catSheet','catEdit','accScreen','setScreen'],on={},skip=0;
   function vis(i){return !$(i).hidden;}
@@ -1350,7 +1357,7 @@ renderAcc();
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
