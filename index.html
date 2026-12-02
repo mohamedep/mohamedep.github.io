@@ -170,6 +170,9 @@
     font-size:12px; font-weight:700; color:var(--muted); padding:6px 0;
   }
   nav button .ic{font-size:20px}
+  nav button:not(.add-fab){min-width:0;white-space:nowrap}
+  .dg-card.off{opacity:.5}
+  .dg-eye{border:none;background:transparent;font-size:16px;cursor:pointer;opacity:.4;padding:0 4px;line-height:1}
   nav button.active{color:var(--accent)}
   #dlgBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:24px}
   #dlgBox{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 18px 14px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);font-family:inherit}
@@ -448,7 +451,7 @@
     <div id="reqList"></div>
   </section>
 
-  <section id="tab-goals" hidden>
+  <section id="tab-boxes" hidden>
     <div class="inc-top">
       <span class="label">إجمالي الصناديق</span>
       <span class="big" id="boxTotal"></span>
@@ -461,6 +464,22 @@
         <input class="nm" id="boxName" type="text" placeholder="اسم الصندوق (زي: صندوق السفر)">
         <input class="am" id="boxAmt" type="text" inputmode="decimal" placeholder="كل شهر">
         <button id="boxAdd">ضيف</button>
+      </div>
+    </div>
+  </section>
+  <section id="tab-goals" hidden>
+    <div class="inc-top">
+      <span class="label">اجمالي المدخر للأهداف</span>
+      <span class="big" id="goalSaved"></span>
+      <div class="sub" id="goalSub"></div>
+    </div>
+    <div id="goalList"></div>
+    <div class="card">
+      <div class="label" style="font-size:14px;color:var(--muted);margin-bottom:8px">ضيف هدف</div>
+      <div class="inc-form">
+        <input class="nm" id="goalName" type="text" placeholder="الهدف (زي: لابتوب)">
+        <input class="am" id="goalTarget" type="text" inputmode="decimal" placeholder="المطلوب">
+        <button id="goalAdd">ضيف</button>
       </div>
     </div>
   </section>
@@ -499,7 +518,8 @@
   <button data-tab="income"><span class="ic" data-i="wallet"></span>الدخل</button>
   <button class="add-fab" id="fab" title="سجل مصروف">+</button>
   <button data-tab="debts"><span class="ic" data-i="card"></span>الديون</button>
-  <button data-tab="goals"><span class="ic" data-i="bag"></span>الصناديق</button>
+  <button data-tab="boxes"><span class="ic" data-i="bag"></span>الصناديق</button>
+  <button data-tab="goals"><span class="ic" data-i="target"></span>الأهداف</button>
   <button data-tab="req"><span class="ic" data-i="cart"></span>طلبات</button>
 </nav>
 
@@ -649,7 +669,7 @@ function incomeIncluded(){return state.income.filter(function(c){return c.includ
 
 var catOpen={};
 function render(){
-  renderDebts();renderBoxes();
+  renderDebts();renderBoxes();renderGoals();
   var rng=state.range||'day';
   var now=new Date(), today=todayStr(now), startStr, endStr=today;
   if(rng==='day'){startStr=today;}
@@ -930,7 +950,7 @@ function startEditIncome(c){
 
 function switchTab(t){
   state.tab=t;
-  ['today','month','income','debts','goals','req'].forEach(function(x){$('tab-'+x).hidden=(x!==t);});
+  ['today','month','income','debts','boxes','goals','req'].forEach(function(x){$('tab-'+x).hidden=(x!==t);});
   document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t);});
   if(t==='req'){setDot(false);loadReq();}
 }
@@ -1347,17 +1367,39 @@ function renderDebts(){
 function nextMonthStr(m){var y=+m.slice(0,4),mo=+m.slice(5,7);return monthStr(new Date(y,mo,1));}
 function bxAmt(b,m){var a=0;(b.hist||[]).slice().sort(function(x,y){return x.from<y.from?-1:1;}).forEach(function(h){if(h.from<=m)a=h.amt;});return a;}
 function bxBal(b){var h=(b.hist||[]).slice().sort(function(x,y){return x.from<y.from?-1:1;});var w=(b.w||[]).reduce(function(s,x){return s+x.a;},0);if(!h.length)return -w;var cur=h[0].from,end=monthStr(),dep=0;for(var i=0;i<600&&cur<=end;i++){dep+=bxAmt(b,cur);cur=nextMonthStr(cur);}return dep-w;}
-function boxesSetAside(m){return (state.boxes||[]).reduce(function(s,b){return s+bxAmt(b,m);},0);}
+function boxesSetAside(m){return (state.boxes||[]).reduce(function(s,b){return s+(b.off?0:bxAmt(b,m));},0);}
 function setBoxAmt(b,a){var cm=monthStr();b.hist=(b.hist||[]).filter(function(h){return h.from!==cm;});b.hist.push({from:cm,amt:a});}
+function renderGoals(){
+  var L=$('goalList');if(!L)return;
+  var act=document.activeElement;if(act&&L.contains(act)&&act.tagName==='INPUT')return;
+  L.innerHTML='';var saved=0,target=0;
+  state.goals.forEach(function(g){
+    saved+=g.saved;target+=g.target;
+    var pct=Math.min(100,Math.round(g.saved/g.target*100));
+    var c=document.createElement('div');c.className='dg-card';
+    c.innerHTML='<div class="dg-top"><span class="nm"></span><span class="am">'+pct+'%</span><button class="dg-more" title="خيارات">⋮</button></div><div class="dg-sub">'+fmt(g.saved)+' من '+fmt(g.target)+' جنيه'+(g.saved>=g.target?' · اتحقق 🎉':' · فاضل '+fmt(g.target-g.saved))+'</div><div class="g-bar"><i style="width:'+pct+'%"></i></div><div class="g-add"><input type="text" inputmode="decimal" placeholder="ضيف مبلغ للهدف"><button>ضيف</button></div>';
+    c.querySelector('.nm').textContent=g.name;
+    (function(mb){mb.onclick=function(ev){ev.stopPropagation();openRowMenu(mb,[['تعديل',function(){lkEdit(g,{title:'تعديل الهدف',amtLabel:'المطلوب',amtVal:g.target,onSave:function(n,a){g.name=n;g.target=a;}});}],['حذف',function(){askC('تمسح «'+g.name+'»؟','مسح',function(){state.goals=state.goals.filter(function(x){return x.id!==g.id;});lkSet(g.id,'');save();render();});},true]]);};})(c.querySelector('.dg-more'));
+    var inp=c.querySelector('.g-add input');
+    c.querySelector('.g-add button').onclick=function(){var n=numOf(inp.value);if(!n)return;g.saved+=n;save();render();};
+    lkApply(c,g,'dg');L.appendChild(c);
+  });
+  if(!state.goals.length)L.appendChild(emptyState('اكتب أهدافك المالية، وضيف عليها كل ما تدخر.'));
+  $('goalSaved').innerHTML=fmt(saved)+' <small>جنيه</small>';
+  $('goalSub').textContent=state.goals.length?('من إجمالي مطلوب '+fmt(target)+' جنيه'):'';
+}
+$('goalAdd').onclick=function(){var n=$('goalName').value.trim(),a=numOf($('goalTarget').value);if(!n||!a)return;state.goals.push({id:uid(),name:n,target:a,saved:0});$('goalName').value='';$('goalTarget').value='';save();render();};
 function renderBoxes(){
   var L=$('boxList');if(!L)return;
   var act=document.activeElement;if(act&&L.contains(act)&&act.tagName==='INPUT')return;
   L.innerHTML='';var tot=0;
   state.boxes.forEach(function(b){
-    var bal=bxBal(b);tot+=bal;var am=bxAmt(b,monthStr());
-    var c=document.createElement('div');c.className='dg-card';
-    c.innerHTML='<div class="dg-top"><span class="nm bx-nm"></span><button class="dg-more" title="خيارات">⋮</button></div><div class="bx-bal"><span>الرصيد:</span> <b class="'+(bal<0?'net-neg':'')+'">'+fmt(bal)+'</b> <span>جنيه</span></div><div class="dg-sub"><span>بيتحط فيه كل شهر:</span> <b>'+fmt(am)+'</b> <span>جنيه</span></div><div class="g-add"><input class="bx-w" type="text" inputmode="decimal" placeholder="صرفت من الصندوق كام؟"><button>اسحب</button><input class="bx-n" type="text" maxlength="80" placeholder="صرفتها فين؟ (اختياري)"></div><div class="bx-log"></div>';
+    var bal=bxBal(b);if(!b.off)tot+=bal;var am=bxAmt(b,monthStr());
+    var c=document.createElement('div');c.className='dg-card'+(b.off?' off':'');
+    c.innerHTML='<div class="dg-top"><span class="nm bx-nm"></span><button class="dg-eye" title="يتحسب في الإجمالي؟">👁</button><button class="dg-more" title="خيارات">⋮</button></div><div class="bx-bal"><span>الرصيد:</span> <b class="'+(bal<0?'net-neg':'')+'">'+fmt(bal)+'</b> <span>جنيه</span></div><div class="dg-sub"><span>بيتحط فيه كل شهر:</span> <b>'+fmt(am)+'</b> <span>جنيه</span></div><div class="g-add"><input class="bx-w" type="text" inputmode="decimal" placeholder="صرفت من الصندوق كام؟"><button>اسحب</button><input class="bx-n" type="text" maxlength="80" placeholder="صرفتها فين؟ (اختياري)"></div><div class="bx-log"></div>';
     c.querySelector('.bx-nm').textContent=b.name;
+    c.querySelector('.dg-eye').onclick=function(ev){ev.stopPropagation();b.off=!b.off;if(!b.off)delete b.off;save();render();};
+    if(b.off){var ob=document.createElement('div');ob.className='dg-sub';ob.textContent='مش داخل في الإجمالي';c.querySelector('.bx-bal').after(ob);}
     (function(mb){mb.onclick=function(ev){ev.stopPropagation();openRowMenu(mb,[['المعاملات',function(){boxTx(b);}],['تعديل',function(){lkEdit(b,{title:'تعديل الصندوق',amtLabel:'المبلغ كل شهر',amtVal:am,allowZero:true,onSave:function(n,a){b.name=n;setBoxAmt(b,a||0);}});}],['حذف',function(){askC('تمسح «'+b.name+'»؟','مسح',function(){state.boxes=state.boxes.filter(function(x){return x.id!==b.id;});lkSet(b.id,'');save();render();});},true]]);};})(c.querySelector('.dg-more'));
     var wi=c.querySelector('.bx-w');
     c.querySelector('.g-add button').onclick=function(){var n=numOf(wi.value);if(!n)return;b.w=b.w||[];b.w.push({id:uid(),d:todayStr(new Date()),a:n,n:c.querySelector('.bx-n').value.trim()});save();render();};
@@ -1507,7 +1549,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
