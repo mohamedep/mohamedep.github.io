@@ -564,12 +564,10 @@ function expRow(e){
   var cd=e.card&&state.income.find(function(c){return c.id===e.card;});
   var item=document.createElement('span');item.className='item';
   item.textContent=(hasName?e.item:(e.sub||e.category))+(hasName&&e.sub?' · '+e.sub:'')+(cd?' · '+cd.name:'');
-  var ed=document.createElement('button');ed.className='mini-btn';ed.textContent='✏️';ed.title='عدل';
-  ed.onclick=function(){editExpense(e.id);};
-  var del=document.createElement('button');del.className='mini-btn';del.textContent='🗑️';del.title='امسح';
-  del.onclick=function(){delExpense(e.id);};
+  var mn=document.createElement('button');mn.className='mini-btn';mn.textContent='⋮';mn.title='خيارات';mn.style.cssText='font-size:22px;line-height:1;margin-inline-end:10px;padding:4px 10px';
+  mn.onclick=function(ev){ev.stopPropagation();openRowMenu(mn,[['تعديل',function(){editExpense(e.id);}],['حذف',function(){delExpense(e.id);},true]]);};
   var amt=document.createElement('span');amt.className='amt';amt.textContent=fmt(e.amount);
-  row.appendChild(ico);row.appendChild(item);row.appendChild(ed);row.appendChild(del);row.appendChild(amt);
+  row.appendChild(ico);row.appendChild(item);row.appendChild(mn);row.appendChild(amt);
   return row;
 }
 function emptyState(msg){
@@ -717,6 +715,17 @@ var incMenuEl=null;
 function closeIncMenu(){if(incMenuEl){incMenuEl.remove();incMenuEl=null;}}
 document.addEventListener('click',closeIncMenu);
 window.addEventListener('scroll',closeIncMenu,true);
+function openRowMenu(anchor,items){
+  closeIncMenu();
+  var m=document.createElement('div');m.className='inc-menu';m.style.minWidth='120px';
+  items.forEach(function(it){var b=document.createElement('button');b.textContent=it[0];if(it[2])b.className='danger';b.onclick=function(ev){ev.stopPropagation();closeIncMenu();it[1]();};m.appendChild(b);});
+  document.body.appendChild(m);
+  var r=anchor.getBoundingClientRect(),mh=m.offsetHeight,mw=m.offsetWidth;
+  var top=r.bottom+4;if(top+mh>innerHeight-8)top=r.top-mh-4;
+  var left=Math.min(Math.max(8,r.left),innerWidth-mw-8);
+  m.style.top=top+'px';m.style.left=left+'px';
+  incMenuEl=m;
+}
 function openIncMenu(c,anchor){
   closeIncMenu();
   var m=document.createElement('div');m.className='inc-menu';
