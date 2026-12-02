@@ -258,6 +258,16 @@
   .lk-img-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .lk-img-row button,.lk-img-row .pick{border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:10px;padding:9px 12px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
   .lk-prev{width:48px;height:48px;border-radius:10px;background-size:cover;background-position:center;border:1px solid var(--line)}
+  #onbBg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:400;display:flex;align-items:center;justify-content:center;padding:20px}
+  #onbBox{background:var(--card);color:var(--ink);border-radius:20px;padding:22px 18px 16px;max-width:360px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);text-align:start}
+  #onbBox h2{font-size:19px;font-weight:700;margin-bottom:4px;text-align:center}
+  #onbBox .onb-s{font-size:13px;color:var(--muted);text-align:center;margin-bottom:12px}
+  .onb-it{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+  .onb-it .e{font-size:26px;flex:none;width:44px;height:44px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center}
+  .onb-it b{display:block;font-size:15px;margin-bottom:2px}.onb-it span{font-size:13px;color:var(--muted)}
+  #onbBtns{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  #onbBtns button{border:none;border-radius:12px;padding:13px;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+  #onbBtns .ok{background:var(--accent);color:#fff}#onbBtns .lt{background:transparent;color:var(--muted)}
   .dg-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:12px 14px; margin-bottom:10px}
   .dg-top{display:flex; align-items:center; gap:10px}
   .dg-top .nm{flex:1; font-size:16px; font-weight:700; min-width:0}
@@ -341,6 +351,7 @@
   <div class="set-t">اللون</div><div class="opts" id="optAccent"></div>
   <div class="set-t">اللغة</div><div class="opts" id="optLang"><button data-v="ar">العربية</button><button data-v="en">English</button></div>
   <div class="set-t">الإشعارات</div><div class="opts"><button id="pushBtn">🔔 تفعيل الإشعارات</button></div><div class="entry-hint" id="pushSt"></div>
+  <div class="set-t">الأذونات</div><div class="opts"><button id="permBtn">🎙️ السماح بالمايك والإشعارات</button></div>
   <div class="set-t">التذكيرات</div><div class="opts" id="rmOn"><button data-v="1">شغّال</button><button data-v="0">مقفول</button></div>
   <div class="opts" id="rmTimes"></div><div class="entry-hint">التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)</div>
 </div></div>
@@ -1062,6 +1073,44 @@ async function pushEnable(quiet){
     pst('الإشعارات شغّالة ✅');var b=document.getElementById('pushBtn');if(b)b.classList.add('on');
   }catch(e){if(!quiet)pst('معرفتش أفعّل الإشعارات، جرّب تاني');}
 }
+
+/* ===== شاشة الأذونات (مايك + إشعارات) ===== */
+function onbDone(){try{localStorage.setItem('masarifi.onb','1');}catch(e){}}
+async function askPerms(){
+  var res={mic:'',notif:''};
+  try{if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){var st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(function(t){t.stop();});res.mic='granted';}else res.mic='na';}catch(e){res.mic='denied';}
+  try{if(window.Notification){var p=Notification.permission;if(p==='default')p=await Notification.requestPermission();res.notif=p;if(p==='granted')pushEnable(true);}else res.notif='na';}catch(e){res.notif='denied';}
+  return res;
+}
+function showOnb(manual){
+  if(document.getElementById('onbBg'))return;
+  var bg=document.createElement('div');bg.id='onbBg';bg.dir='rtl';
+  bg.innerHTML='<div id="onbBox" role="dialog"><h2>خلّينا نجهّز التطبيق 👋</h2><div class="onb-s">محتاجين إذنين بس، وتقدر تغيّرهم في أي وقت</div>'
+   +'<div class="onb-it"><div class="e">🎙️</div><div><b>المايك</b><span>عشان تسجّل مصروفك بصوتك بدل ما تكتب</span></div></div>'
+   +'<div class="onb-it"><div class="e">🔔</div><div><b>الإشعارات</b><span>عشان توصلك التذكيرات وطلبات مراتك في لحظتها</span></div></div>'
+   +'<div id="onbBtns"><button class="ok">اسمح</button><button class="lt">بعدين</button></div><div class="entry-hint" id="onbMsg" style="text-align:center;margin-top:6px"></div></div>';
+  document.body.appendChild(bg);
+  function close(){bg.remove();}
+  bg.querySelector('.lt').onclick=function(){onbDone();close();};
+  bg.querySelector('.ok').onclick=async function(){
+    var ok=bg.querySelector('.ok');ok.disabled=true;ok.textContent='...';
+    var r=await askPerms();onbDone();
+    var bad=(r.mic==='denied')||(r.notif==='denied');
+    if(bad&&manual){var m=bg.querySelector('#onbMsg');m.textContent='في إذن اترفض. فعّله من إعدادات الأندرويد للتطبيق';bg.querySelector('.lt').textContent='تمام';ok.style.display='none';return;}
+    close();
+  };
+}
+(function(){
+  var done=false;try{done=!!localStorage.getItem('masarifi.onb')||localStorage.getItem('masarifi.push')==='1'||(window.Notification&&Notification.permission==='granted');}catch(e){}
+  if(done){onbDone();return;}
+  var n=0,t=setInterval(function(){
+    n++;if(n>600){clearInterval(t);return;}
+    function hid(i){var e=document.getElementById(i);return !e||e.hidden;}
+    if(typeof gateOn!=='undefined'&&gateOn)return;
+    if(!(hid('accScreen')&&hid('setScreen')&&hid('addScreen'))||document.getElementById('dlgBg'))return;
+    clearInterval(t);showOnb(false);
+  },1500);
+})();
 var _rm=null;
 function rmDraw(){
   if(!_rm)return;var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
@@ -1072,6 +1121,7 @@ function rmDraw(){
 function rmSave(){rapi('/api/reminders',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({on:_rm.on,times:_rm.times,tz:(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){return 'Africa/Cairo';}})()})}).then(function(r){return r.json();}).then(function(v){_rm=v;rmDraw();}).catch(function(){});}
 function rmLoad(){if(!rtok()||WORKER_URL.indexOf('__')===0)return;rapi('/api/reminders').then(function(r){return r.json();}).then(function(v){_rm=v;rmDraw();}).catch(function(){});}
 document.getElementById('pushBtn').onclick=function(){pushEnable(false);};
+document.getElementById('permBtn').onclick=function(){showOnb(true);};
 document.querySelectorAll('#rmOn button').forEach(function(b){b.onclick=function(){if(!_rm)return;_rm.on=b.dataset.v==='1';rmSave();};});
 document.getElementById('mSet').addEventListener('click',function(){rmLoad();if(Notification&&Notification.permission==='granted'&&localStorage.getItem('masarifi.push'))pst('الإشعارات شغّالة ✅');});
 setTimeout(function(){pushEnable(true);},4000);
@@ -1555,7 +1605,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'المدخرات':'Savings','تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'السماح بالمايك والإشعارات':'Allow microphone and notifications','الأذونات':'Permissions','خلّينا نجهّز التطبيق 👋':'Let us set up the app 👋','محتاجين إذنين بس، وتقدر تغيّرهم في أي وقت':'Just two permissions, you can change them anytime','المايك':'Microphone','عشان تسجّل مصروفك بصوتك بدل ما تكتب':'To log your spending by voice instead of typing','الإشعارات':'Notifications','عشان توصلك التذكيرات وطلبات مراتك في لحظتها':'So reminders and your wife\'s requests reach you right away','اسمح':'Allow','بعدين':'Later','في إذن اترفض. فعّله من إعدادات الأندرويد للتطبيق':'A permission was denied. Enable it from the Android app settings','تمام':'OK','المدخرات':'Savings','تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
