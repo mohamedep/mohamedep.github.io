@@ -404,8 +404,8 @@
 
   <section id="tab-req" hidden>
     <div class="card" id="ownNote" hidden>
-      <div style="font-weight:700;margin-bottom:6px">🔒 الطلبات خاصة بصاحب التطبيق</div>
-      <div style="font-size:14px;color:var(--muted);line-height:1.8">اللينكات والطلبات بتظهر على جهاز صاحب التطبيق بس. لو ده جهازك: افتح ⋮ ثم الحساب، وسجّل دخول بحساب جوجل، أو اكتب كود الربط من جهازك الأول.</div>
+      <div style="font-weight:700;margin-bottom:6px">⚠️ الطلبات مش جاهزة دلوقتي</div>
+      <div style="font-size:14px;color:var(--muted);line-height:1.8">معرفناش نجهز مساحة الطلبات بتاعتك على الجهاز ده (ممكن النت أو كتير محاولات). جرب تاني بعد شوية.</div>
     </div>
     <div class="card" id="invBox">
       <div style="font-size:14px;color:var(--muted);margin-bottom:8px">ضيف لينك لشخص (مراتك مثلاً) يبعتلك طلباته</div>
@@ -798,9 +798,16 @@ function switchTab(t){
 /* ===== الطلبات (Worker) ===== */
 var WORKER_URL='https://masarifi-api.mohamedsabriwork.workers.dev';
 var ASK_BASE=location.origin+'/ask.html?c=';
-function rtok(){var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}return localStorage.getItem('masarifi.owner')||(ss&&ss.token)||'';}
+function rtok(){var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}return (ss&&ss.token)||localStorage.getItem('masarifi.owner')||'';}
 function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
   return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
+var _reAuthed=false;
+function reAuth(){
+  if(_reAuthed){setOwn(true);return;}_reAuthed=true;
+  var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}
+  if(ss&&ss.token){fetch(WORKER_URL+'/api/claim',{method:'POST',headers:{authorization:'Bearer '+ss.token}}).then(function(r){if(!r.ok)throw 0;loadReq();}).catch(function(){setOwn(true);});}
+  else{try{localStorage.removeItem('masarifi.owner');}catch(e){}loadReq();}
+}
 function setOwn(no){$('ownNote').hidden=!no;$('invBox').hidden=!!no;$('reqList').hidden=!!no;if(no)reqNote('');}
 function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
 function loadReq(){
@@ -809,18 +816,26 @@ function loadReq(){
     fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){setOwn(true);});
     return;
   }
-  rapi('/api/invites').then(function(r){return r.json();}).then(function(l){setOwn(false);renderInv(l);}).catch(function(e){if(e&&e.status===401)setOwn(true);else reqNote('مفيش اتصال دلوقتي.');});
-  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(e){if(e&&e.status===401)setOwn(true);else reqNote('مفيش اتصال دلوقتي.');});
+  rapi('/api/invites').then(function(r){return r.json();}).then(function(l){setOwn(false);renderInv(l);}).catch(function(e){if(e&&e.status===401)reAuth();else reqNote('مفيش اتصال دلوقتي.');});
+  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(e){if(e&&e.status===401)reAuth();else reqNote('مفيش اتصال دلوقتي.');});
 }
-function renderInv(l){
+window._invPend=[];window._invSrv=[];
+function renderInv(l){window._invSrv=l;var now=Date.now();window._invPend=window._invPend.filter(function(p){return !p.code||(now-p.t<60000&&!l.some(function(x){return x.code===p.code;}));});drawInv();}
+function drawInv(){
+  var seen={},all=[];window._invSrv.concat(window._invPend).forEach(function(v){var k=v.code||v.tmp;if(seen[k])return;seen[k]=1;all.push(v);});
+  try{localStorage.setItem('masarifi.hasinv',all.length?'1':'');}catch(e){}
+  renderInv0(all);
+}
+function renderInv0(l){
   var b=$('invList');b.innerHTML='';
   l.forEach(function(v){
     var d=document.createElement('div');d.style.cssText='display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px';
     var n=document.createElement('span');n.style.flex='1';n.textContent=v.name;
+    if(v.tmp){var w=document.createElement('span');w.style.cssText='color:var(--muted);font-size:13px';w.textContent='جاري...';d.appendChild(n);d.appendChild(w);b.appendChild(d);return;}
     var c=document.createElement('button');c.className='icon-btn';c.style.cssText='width:auto;padding:0 12px;font-size:13px';c.textContent='انسخ اللينك';
     c.onclick=function(){var u=ASK_BASE+v.code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){c.textContent='اتنسخ ✓';},function(){askC('انسخ اللينك:\n'+u,'تمام',null,{none:true});});};
     var x=document.createElement('button');x.className='icon-btn';x.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';x.textContent='الغي';
-    x.onclick=function(){askC('تلغي لينك '+v.name+'؟','الغي',function(){rapi('/api/invite/'+v.code,{method:'DELETE'}).then(loadReq);});};
+    x.onclick=function(){askC('تلغي لينك '+v.name+'؟','الغي',function(){window._invPend=window._invPend.filter(function(p){return p.code!==v.code;});window._invSrv=window._invSrv.filter(function(p){return p.code!==v.code;});drawInv();rapi('/api/invite/'+v.code,{method:'DELETE'}).then(loadReq);});};
     d.appendChild(n);d.appendChild(c);d.appendChild(x);b.appendChild(d);
   });
 }
@@ -851,14 +866,14 @@ function renderReqs(l){
     row.appendChild(dl);c.appendChild(row);b.appendChild(c);
   });
 }
-var _lv='';function pollReq(){if(state.tab!=='req'||document.hidden||!navigator.onLine||!rtok())return;rapi('/api/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==_lv){_lv=d.v;loadReq();}}).catch(function(){});}
-setInterval(pollReq,2000);
+var _lv='';function pollReq(){if(state.tab!=='req'||document.hidden||!navigator.onLine||!rtok()||localStorage.getItem('masarifi.hasinv')==='')return;rapi('/api/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==_lv){_lv=d.v;loadReq();}}).catch(function(){});}
+setInterval(pollReq,3000);
 /* نقطة حمرا + هزة لما حد يضيف أو يعلّم طلب (والتطبيق مفتوح) */
 function rsig(l){return l.map(function(r){return r.id+(r.done?'1':'0');}).sort().join(',');}
 function setDot(on){var b=document.querySelector('nav button[data-tab=req]');if(b)b.classList.toggle('has-new',!!on);}
 var _bv='',_bsig=null;
 function bgCheck(first){
-  if(state.tab==='req'||document.hidden||!navigator.onLine||!rtok()||WORKER_URL.indexOf('__')===0)return;
+  if(state.tab==='req'||document.hidden||!navigator.onLine||!rtok()||localStorage.getItem('masarifi.hasinv')===''||WORKER_URL.indexOf('__')===0)return;
   rapi('/api/ver').then(function(r){return r.json();}).then(function(d){
     if(!first&&d.v===_bv)return;_bv=d.v;
     return rapi('/api/requests').then(function(r){return r.json();}).then(function(l){
@@ -869,11 +884,19 @@ function bgCheck(first){
     });
   }).catch(function(){});
 }
-setInterval(function(){bgCheck(false);},5000);setTimeout(function(){bgCheck(true);},1500);
+setInterval(function(){bgCheck(false);},20000);setTimeout(function(){bgCheck(true);},1500);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)bgCheck(true);});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&state.tab==='req')loadReq();});window.addEventListener('focus',function(){if(state.tab==='req')loadReq();});
-$('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
-  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(e){if(e&&e.status===401)setOwn(true);else reqNote(navigator.onLine?'معرفناش نعمل اللينك. جرب تاني بعد شوية.':'مفيش نت. اللينك محتاج اتصال.');});};
+var _invBusy=false;
+$('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n||_invBusy)return;
+  _invBusy=true;var btn=$('invAdd');btn.disabled=true;
+  var tmp={tmp:'t'+Date.now(),name:n,t:Date.now()};window._invPend.push(tmp);$('invName').value='';reqNote('');drawInv();
+  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(r){return r.json();}).then(function(inv){
+    window._invPend=window._invPend.filter(function(p){return p!==tmp;});inv.t=Date.now();window._invPend.push(inv);drawInv();
+  }).catch(function(e){
+    window._invPend=window._invPend.filter(function(p){return p!==tmp;});$('invName').value=n;drawInv();
+    if(e&&e.status===401)reAuth();else if(e&&e.status===429)reqNote('وصلت للحد الأقصى من اللينكات (10). الغي لينك قديم الأول.');else reqNote(navigator.onLine?'معرفناش نعمل اللينك. جرب تاني بعد شوية.':'مفيش نت. اللينك محتاج اتصال.');
+  }).then(function(){_invBusy=false;btn.disabled=false;});};
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){state.range=b.dataset.r;render();};});
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab);};});
 var fb=document.getElementById('fab');fb.onclick=function(){openAdd(null);};
@@ -1290,7 +1313,7 @@ renderAcc();
 'ضيف لينك لشخص (مراتك مثلاً) يبعتلك طلباته':'Add a link for someone (e.g. your wife) to send you requests','اسم الشخص':"Person's name",'اعمل لينك':'Create link',
 'اجمالي المدخر للأهداف':'Total saved for goals','ضيف هدف':'Add a goal','الهدف (زي: لابتوب)':'Goal (e.g. laptop)','المطلوب':'Target',
 'إضافة مصروف':'Add expense','الملاحظات (زي: أرز)':'Notes (e.g. rice)','اختار الفئة':'Choose category','بحث':'Search','الاسم':'Name','أيقونة (إيموجي)':'Icon (emoji)',
-'حفظ':'Save','إلغاء':'Cancel','مسح':'Delete','🔒 الطلبات خاصة بصاحب التطبيق':'🔒 Requests belong to the app owner','اللينكات والطلبات بتظهر على جهاز صاحب التطبيق بس. لو ده جهازك: افتح ⋮ ثم الحساب، وسجّل دخول بحساب جوجل، أو اكتب كود الربط من جهازك الأول.':'Links and requests show only on the owner device. If this is your device: open ⋮ then Account and sign in with Google, or enter the link code from your first device.','معرفناش نعمل اللينك. جرب تاني بعد شوية.':'Could not create the link. Try again shortly.','مفيش نت. اللينك محتاج اتصال.':'No internet. Creating a link needs a connection.','الغي':'Revoke','تمام':'OK','استرجع':'Restore','استرجع النسخة':'Restore the backup','ارفع بيانات الجهاز بدلها':'Upload this device instead','تمسح السطر ده؟':'Delete this entry?','تمسح الطلب؟':'Delete this request?','انسخ اللينك:':'Copy the link:','في نسخة محفوظة على حسابك. تستبدل بيانات الجهاز بيها؟':'There is a backup on your account. Replace this device data with it?','تستبدل بيانات الجهاز بآخر نسخة محفوظة؟':'Replace this device data with the last backup?','إضافة معاملة':'Add transaction','سجل مصروف':'Add expense',
+'حفظ':'Save','إلغاء':'Cancel','مسح':'Delete','جاري...':'Working...','وصلت للحد الأقصى من اللينكات (10). الغي لينك قديم الأول.':'You reached the limit of 10 links. Revoke an old one first.','⚠️ الطلبات مش جاهزة دلوقتي':'⚠️ Requests are not ready right now','معرفناش نجهز مساحة الطلبات بتاعتك على الجهاز ده (ممكن النت أو كتير محاولات). جرب تاني بعد شوية.':'We could not set up your requests space on this device (maybe the network or too many attempts). Try again shortly.','🔒 الطلبات خاصة بصاحب التطبيق':'🔒 Requests belong to the app owner','اللينكات والطلبات بتظهر على جهاز صاحب التطبيق بس. لو ده جهازك: افتح ⋮ ثم الحساب، وسجّل دخول بحساب جوجل، أو اكتب كود الربط من جهازك الأول.':'Links and requests show only on the owner device. If this is your device: open ⋮ then Account and sign in with Google, or enter the link code from your first device.','معرفناش نعمل اللينك. جرب تاني بعد شوية.':'Could not create the link. Try again shortly.','مفيش نت. اللينك محتاج اتصال.':'No internet. Creating a link needs a connection.','الغي':'Revoke','تمام':'OK','استرجع':'Restore','استرجع النسخة':'Restore the backup','ارفع بيانات الجهاز بدلها':'Upload this device instead','تمسح السطر ده؟':'Delete this entry?','تمسح الطلب؟':'Delete this request?','انسخ اللينك:':'Copy the link:','في نسخة محفوظة على حسابك. تستبدل بيانات الجهاز بيها؟':'There is a backup on your account. Replace this device data with it?','تستبدل بيانات الجهاز بآخر نسخة محفوظة؟':'Replace this device data with the last backup?','إضافة معاملة':'Add transaction','سجل مصروف':'Add expense',
 'الشهر':'Month','التقرير':'Report','الدخل':'Income','الديون':'Debts','الأهداف':'Goals','طلبات':'Requests',
 'اتعدلت ✓':'Updated ✓','مش فاهم المبلغ. اكتب حاجة زي: 30 أرز':"Couldn't read the amount. Try: 30 أرز",'تمسح السطر ده؟':'Delete this entry?',
 'تعديل':'Edit','حذف':'Delete','خيارات':'Options','مصروف الأسبوع ده لحد دلوقتي':'This week so far','مصروف الشهر ده':'This month',
