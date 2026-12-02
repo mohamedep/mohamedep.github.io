@@ -12,7 +12,11 @@ textarea{width:100%;border:1px solid #e7e2dc;border-radius:12px;padding:10px;fon
 button{font:inherit;font-weight:700;border:none;border-radius:12px;padding:12px 16px;font-size:16px;cursor:pointer}
 .p{background:#0f766e;color:#fff;width:100%;margin-top:10px}.r{background:#fdeaea;color:#b91c1c;width:100%}.r.on{background:#b91c1c;color:#fff;animation:p 1s infinite}
 @keyframes p{50%{opacity:.6}}.m{margin-top:10px;color:#15803d;font-weight:700;min-height:22px}.e{color:#b91c1c}
-audio{width:100%;margin-top:10px}.or{text-align:center;color:#78716c;margin:6px 0}
+audio{width:100%;margin-top:10px}
+#lh{font-size:18px;margin:22px 4px 8px}.it{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #e7e2dc;border-radius:14px;padding:12px;margin-bottom:10px}
+.it input{width:26px;height:26px;flex:none;accent-color:#15803d;margin-top:2px}.it.d{opacity:.55;border-right:4px solid #15803d}.it.d .tx{text-decoration:line-through}
+.it .bd{flex:1;min-width:0}.it .tm2{font-size:12px;color:#78716c;margin-bottom:4px}.it .tx{font-size:16px;line-height:1.7;word-break:break-word}.it .pl{background:#e0f2f0;color:#0f766e;padding:8px 14px;font-size:14px;margin-top:6px}
+.lt{font-weight:700;margin:12px 4px 6px;font-size:14px}.em2{color:#78716c;text-align:center;padding:16px}.or{text-align:center;color:#78716c;margin:6px 0}
 </style></head><body>
 <h1 id="h">طلب جديد</h1><p class="s" id="s">اكتب اللي محتاجه أو سجّل رسالة صوتية (لحد دقيقة).</p>
 <div id="box" hidden>
@@ -20,15 +24,16 @@ audio{width:100%;margin-top:10px}.or{text-align:center;color:#78716c;margin:6px 
  <div class="or">أو</div>
  <div class="c"><button class="r" id="rec">🎙️ اضغط وسجّل</button><div id="tm" class="s" style="margin:8px 0 0;text-align:center"></div><audio id="au" controls hidden></audio><button class="p" id="sa" hidden>ابعت الصوت</button></div>
  <div class="m" id="m"></div>
+ <h2 id="lh">طلباتك</h2><div id="ls"></div>
 </div>
 <script>
 var API='https://masarifi-api.mohamedsabriwork.workers.dev';var code=new URLSearchParams(location.search).get('c')||'';
 function $(i){return document.getElementById(i)}
 function msg(t,bad){var m=$('m');m.textContent=t;m.className='m'+(bad?' e':'')}
 fetch(API+'/api/ask/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
- $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
+ $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false;loadList();setInterval(function(){if(!document.hidden)loadList()},20000)}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
 $('st').onclick=function(){var v=$('t').value.trim();if(!v)return;$('st').disabled=true;
- fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v})}).then(function(r){if(!r.ok)throw 0;$('t').value='';msg('اتبعت ✅');$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
+ fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v})}).then(function(r){if(!r.ok)throw 0;$('t').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
 var mr,chunks=[],blob=null,tick,sec=0,stream;
 function stop(){if(mr&&mr.state==='recording')mr.stop();clearInterval(tick)}
 $('rec').onclick=function(){
@@ -41,5 +46,23 @@ $('rec').onclick=function(){
   tick=setInterval(function(){sec++;$('tm').textContent=sec+' / 60 ث';if(sec>=60)stop()},1000)
  }).catch(function(){msg('لازم تسمح بالميكروفون',1)})};
 $('sa').onclick=function(){if(!blob)return;$('sa').disabled=true;
- fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;msg('الصوت اتبعت ✅');$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
+ fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;msg('الصوت اتبعت ✅');loadList();$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
+
+var sig='';
+function loadList(){fetch(API+'/api/ask/'+code+'/list').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){var s=JSON.stringify(l);if(s===sig)return;sig=s;renderList(l)}).catch(function(){})}
+function renderList(l){var b=$('ls');b.innerHTML='';
+ if(!l.length){b.innerHTML='<div class="em2">لسه مبعتّش حاجة.</div>';return}
+ var pend=l.filter(function(r){return !r.done}),fin=l.filter(function(r){return r.done});
+ function hd(t){var d=document.createElement('div');d.className='lt';d.textContent=t;b.appendChild(d)}
+ if(pend.length)hd('⏳ مستنية ('+pend.length+')');
+ pend.concat(fin).forEach(function(r,i){
+  if(r.done&&i===pend.length)hd('✅ اتجابت ('+fin.length+')');
+  var c=document.createElement('div');c.className='it'+(r.done?' d':'');
+  var ck=document.createElement('input');ck.type='checkbox';ck.checked=!!r.done;
+  ck.onchange=function(){fetch(API+'/api/ask/'+code+'/done/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:ck.checked})}).then(function(){sig='';loadList()}).catch(function(){ck.checked=!ck.checked})};
+  var bd=document.createElement('div');bd.className='bd';
+  var tm=document.createElement('div');tm.className='tm2';tm.textContent=(r.done?'✅ ':'')+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});bd.appendChild(tm);
+  if(r.text){var t=document.createElement('div');t.className='tx';t.textContent=r.text;bd.appendChild(t)}
+  if(r.audio){var p=document.createElement('button');p.className='pl';p.textContent='▶ شغّل الصوت';p.onclick=function(){p.textContent='...';fetch(API+'/api/ask/'+code+'/audio/'+r.id).then(function(x){if(!x.ok)throw 0;return x.blob()}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();p.textContent='▶ شغّل تاني'}).catch(function(){p.textContent='الصوت مش متاح'})};bd.appendChild(p)}
+  c.appendChild(ck);c.appendChild(bd);b.appendChild(c)})}
 </script></body></html>
