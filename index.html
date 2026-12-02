@@ -236,7 +236,7 @@
   .g-add{display:flex; gap:8px; margin-top:10px}
   .g-add input{flex:1; min-width:0; border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:14px; font-family:inherit; font-weight:700; outline:none}
   .g-add button{border:none; background:var(--accent); color:#fff; border-radius:10px; padding:0 14px; font-size:14px; font-weight:700; font-family:inherit; cursor:pointer}
-  nav button:not(.add-fab){font-size:11px}
+  nav button:not(.add-fab){font-size:10px}
   .donut{width:170px; height:170px; border-radius:50%; margin:6px auto 14px; display:flex; align-items:center; justify-content:center}
   .donut .hole{width:104px; height:104px; border-radius:50%; background:var(--card); display:flex; flex-direction:column; align-items:center; justify-content:center}
   .donut .hole b{font-size:19px; font-weight:700} .donut .hole small{font-size:12px; color:var(--muted)}
@@ -358,6 +358,16 @@
     </div>
   </section>
 
+  <section id="tab-req" hidden>
+    <div class="card">
+      <div style="font-size:14px;color:var(--muted);margin-bottom:8px">ضيف لينك لشخص (مراتك مثلاً) يبعتلك طلباته</div>
+      <div class="inc-form"><input class="nm" id="invName" type="text" placeholder="اسم الشخص"><button id="invAdd">اعمل لينك</button></div>
+      <div id="invList"></div>
+    </div>
+    <div id="reqMsg" class="empty" hidden></div>
+    <div id="reqList"></div>
+  </section>
+
   <section id="tab-goals" hidden>
     <div class="inc-top">
       <span class="label">اجمالي المدخر للأهداف</span>
@@ -410,6 +420,7 @@
   <button data-tab="income"><span class="ic" data-i="wallet"></span>الدخل</button>
   <button data-tab="debts"><span class="ic" data-i="card"></span>الديون</button>
   <button data-tab="goals"><span class="ic" data-i="target"></span>الأهداف</button>
+  <button data-tab="req"><span class="ic" data-i="list"></span>طلبات</button>
 </nav>
 
 <script>
@@ -551,7 +562,58 @@ function render(){
   var tTotal=todays.reduce(function(s,e){return s+e.amount;},0);
   $('todayTotal').innerHTML=fmt(tTotal)+' <small>جنيه</small>';
   $('todayLabel').textContent=rng==='day'?'مصروف النهاردة':(rng==='week'?'مصروف الأسبوع ده لحد دلوقتي':'مصروف الشهر ده');
-  document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.r===rng);});
+  
+/* ===== الطلبات (Worker) ===== */
+var WORKER_URL='https://masarifi-api.mohamedsabriwork.workers.dev';
+var ASK_BASE=location.origin+'/ask.html?c=';
+function rtok(){return localStorage.getItem('masarifi.owner')||'';}
+function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
+  return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
+function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
+function loadReq(){
+  if(WORKER_URL.indexOf('__')===0){reqNote('الطلبات لسه متفعلتش.');return;}
+  if(!rtok()){
+    fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){reqNote('الطلبات مربوطة بجهاز تاني. استخدم الجهاز الأول.');});
+    return;
+  }
+  rapi('/api/invites').then(function(r){return r.json();}).then(renderInv).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
+  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
+}
+function renderInv(l){
+  var b=$('invList');b.innerHTML='';
+  l.forEach(function(v){
+    var d=document.createElement('div');d.style.cssText='display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px';
+    var n=document.createElement('span');n.style.flex='1';n.textContent=v.name;
+    var c=document.createElement('button');c.className='icon-btn';c.style.cssText='width:auto;padding:0 12px;font-size:13px';c.textContent='انسخ اللينك';
+    c.onclick=function(){var u=ASK_BASE+v.code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){c.textContent='اتنسخ ✓';},function(){prompt('انسخ اللينك',u);});};
+    var x=document.createElement('button');x.className='icon-btn';x.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';x.textContent='الغي';
+    x.onclick=function(){if(!confirm('تلغي لينك '+v.name+'؟')) return;rapi('/api/invite/'+v.code,{method:'DELETE'}).then(loadReq);};
+    d.appendChild(n);d.appendChild(c);d.appendChild(x);b.appendChild(d);
+  });
+}
+function renderReqs(l){
+  var b=$('reqList');b.innerHTML='';
+  if(!l.length){b.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return;}
+  l.forEach(function(r){
+    var c=document.createElement('div');c.className='card';if(r.done)c.style.opacity='.55';
+    var h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
+    h.textContent=r.from+' · '+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    c.appendChild(h);
+    if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;c.appendChild(t);}
+    if(r.audio){var a=document.createElement('button');a.className='icon-btn';a.style.cssText='width:auto;padding:0 14px;font-size:14px';a.textContent='▶ شغّل الصوت';
+      a.onclick=function(){a.textContent='...';rapi('/api/audio/'+r.id).then(function(x){return x.blob();}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();a.textContent='▶ شغّل تاني';}).catch(function(){a.textContent='الصوت مش متاح';});};c.appendChild(a);}
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
+    var dn=document.createElement('button');dn.className='icon-btn';dn.style.cssText='width:auto;padding:0 12px;font-size:13px';dn.textContent=r.done?'رجّعه':'اتجاب ✓';
+    dn.onclick=function(){rapi('/api/request/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:!r.done})}).then(loadReq);};
+    var dl=document.createElement('button');dl.className='icon-btn';dl.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';dl.textContent='امسح';
+    dl.onclick=function(){if(confirm('تمسح الطلب؟'))rapi('/api/request/'+r.id,{method:'DELETE'}).then(loadReq);};
+    row.appendChild(dn);row.appendChild(dl);c.appendChild(row);b.appendChild(c);
+  });
+}
+$('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
+  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(){reqNote('معرفناش نعمل اللينك.');});};
+
+document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.r===rng);});
   var tsums={};todays.forEach(function(e){tsums[e.category]=(tsums[e.category]||0)+e.amount;});
   var tmx=0;CATS.forEach(function(c){if((tsums[c]||0)>tmx)tmx=tsums[c];});
   var tb=$('todayBars');tb.innerHTML='';
@@ -686,8 +748,9 @@ function startEditIncome(c){
 
 function switchTab(t){
   state.tab=t;
-  ['today','month','income','debts','goals'].forEach(function(x){$('tab-'+x).hidden=(x!==t);});
+  ['today','month','income','debts','goals','req'].forEach(function(x){$('tab-'+x).hidden=(x!==t);});
   document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t);});
+  if(t==='req')loadReq();
 }
 
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){state.range=b.dataset.r;render();};});
