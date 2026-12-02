@@ -290,6 +290,7 @@
     <div class="card">
       <div id="todayBars"></div>
     </div>
+    <div class="card" id="todayListCard"><div id="todayList"></div></div>
   </section>
 
   <section id="tab-month" hidden>
@@ -563,56 +564,6 @@ function render(){
   $('todayTotal').innerHTML=fmt(tTotal)+' <small>جنيه</small>';
   $('todayLabel').textContent=rng==='day'?'مصروف النهاردة':(rng==='week'?'مصروف الأسبوع ده لحد دلوقتي':'مصروف الشهر ده');
   
-/* ===== الطلبات (Worker) ===== */
-var WORKER_URL='https://masarifi-api.mohamedsabriwork.workers.dev';
-var ASK_BASE=location.origin+'/ask.html?c=';
-function rtok(){return localStorage.getItem('masarifi.owner')||'';}
-function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
-  return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
-function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
-function loadReq(){
-  if(WORKER_URL.indexOf('__')===0){reqNote('الطلبات لسه متفعلتش.');return;}
-  if(!rtok()){
-    fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){reqNote('الطلبات مربوطة بجهاز تاني. استخدم الجهاز الأول.');});
-    return;
-  }
-  rapi('/api/invites').then(function(r){return r.json();}).then(renderInv).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
-  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
-}
-function renderInv(l){
-  var b=$('invList');b.innerHTML='';
-  l.forEach(function(v){
-    var d=document.createElement('div');d.style.cssText='display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px';
-    var n=document.createElement('span');n.style.flex='1';n.textContent=v.name;
-    var c=document.createElement('button');c.className='icon-btn';c.style.cssText='width:auto;padding:0 12px;font-size:13px';c.textContent='انسخ اللينك';
-    c.onclick=function(){var u=ASK_BASE+v.code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){c.textContent='اتنسخ ✓';},function(){prompt('انسخ اللينك',u);});};
-    var x=document.createElement('button');x.className='icon-btn';x.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';x.textContent='الغي';
-    x.onclick=function(){if(!confirm('تلغي لينك '+v.name+'؟')) return;rapi('/api/invite/'+v.code,{method:'DELETE'}).then(loadReq);};
-    d.appendChild(n);d.appendChild(c);d.appendChild(x);b.appendChild(d);
-  });
-}
-function renderReqs(l){
-  var b=$('reqList');b.innerHTML='';
-  if(!l.length){b.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return;}
-  l.forEach(function(r){
-    var c=document.createElement('div');c.className='card';if(r.done)c.style.opacity='.55';
-    var h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
-    h.textContent=r.from+' · '+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
-    c.appendChild(h);
-    if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;c.appendChild(t);}
-    if(r.audio){var a=document.createElement('button');a.className='icon-btn';a.style.cssText='width:auto;padding:0 14px;font-size:14px';a.textContent='▶ شغّل الصوت';
-      a.onclick=function(){a.textContent='...';rapi('/api/audio/'+r.id).then(function(x){return x.blob();}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();a.textContent='▶ شغّل تاني';}).catch(function(){a.textContent='الصوت مش متاح';});};c.appendChild(a);}
-    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
-    var dn=document.createElement('button');dn.className='icon-btn';dn.style.cssText='width:auto;padding:0 12px;font-size:13px';dn.textContent=r.done?'رجّعه':'اتجاب ✓';
-    dn.onclick=function(){rapi('/api/request/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:!r.done})}).then(loadReq);};
-    var dl=document.createElement('button');dl.className='icon-btn';dl.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';dl.textContent='امسح';
-    dl.onclick=function(){if(confirm('تمسح الطلب؟'))rapi('/api/request/'+r.id,{method:'DELETE'}).then(loadReq);};
-    row.appendChild(dn);row.appendChild(dl);c.appendChild(row);b.appendChild(c);
-  });
-}
-$('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
-  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(){reqNote('معرفناش نعمل اللينك.');});};
-
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.r===rng);});
   var tsums={};todays.forEach(function(e){tsums[e.category]=(tsums[e.category]||0)+e.amount;});
   var tmx=0;CATS.forEach(function(c){if((tsums[c]||0)>tmx)tmx=tsums[c];});
@@ -625,6 +576,22 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
     tb.appendChild(bar);
   });
   if(!todays.length){tb.appendChild(emptyState(rng==='day'?'مفيش مصاريف النهاردة.':'مفيش مصاريف في الفترة دي.'));}
+
+  var tl=$('todayList');tl.innerHTML='';
+  var tds={};todays.forEach(function(e){tds[e.date]=(tds[e.date]||0)+e.amount;});
+  var tby=todays.slice().sort(function(a,b){return a.date===b.date?b.ts-a.ts:(a.date<b.date?1:-1);});
+  var tlast=null;
+  tby.forEach(function(e){
+    if(e.date!==tlast){
+      tlast=e.date;
+      var h=document.createElement('div');h.className='day-head';
+      h.innerHTML='<span class="dh-date"></span><span class="dh-total">'+fmt(tds[e.date])+'</span>';
+      h.querySelector('.dh-date').textContent=new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long'}).format(new Date(e.date+'T12:00:00'));
+      tl.appendChild(h);
+    }
+    tl.appendChild(expRow(e));
+  });
+  $('todayListCard').style.display=todays.length?'':'none';
 
   var m=state.viewMonth;
   $('monthName').textContent=monthLabel(m);
@@ -753,6 +720,55 @@ function switchTab(t){
   if(t==='req')loadReq();
 }
 
+/* ===== الطلبات (Worker) ===== */
+var WORKER_URL='https://masarifi-api.mohamedsabriwork.workers.dev';
+var ASK_BASE=location.origin+'/ask.html?c=';
+function rtok(){return localStorage.getItem('masarifi.owner')||'';}
+function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
+  return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
+function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
+function loadReq(){
+  if(WORKER_URL.indexOf('__')===0){reqNote('الطلبات لسه متفعلتش.');return;}
+  if(!rtok()){
+    fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){reqNote('الطلبات مربوطة بجهاز تاني. استخدم الجهاز الأول.');});
+    return;
+  }
+  rapi('/api/invites').then(function(r){return r.json();}).then(renderInv).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
+  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
+}
+function renderInv(l){
+  var b=$('invList');b.innerHTML='';
+  l.forEach(function(v){
+    var d=document.createElement('div');d.style.cssText='display:flex;gap:6px;align-items:center;margin-top:10px;font-size:14px';
+    var n=document.createElement('span');n.style.flex='1';n.textContent=v.name;
+    var c=document.createElement('button');c.className='icon-btn';c.style.cssText='width:auto;padding:0 12px;font-size:13px';c.textContent='انسخ اللينك';
+    c.onclick=function(){var u=ASK_BASE+v.code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){c.textContent='اتنسخ ✓';},function(){prompt('انسخ اللينك',u);});};
+    var x=document.createElement('button');x.className='icon-btn';x.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';x.textContent='الغي';
+    x.onclick=function(){if(!confirm('تلغي لينك '+v.name+'؟')) return;rapi('/api/invite/'+v.code,{method:'DELETE'}).then(loadReq);};
+    d.appendChild(n);d.appendChild(c);d.appendChild(x);b.appendChild(d);
+  });
+}
+function renderReqs(l){
+  var b=$('reqList');b.innerHTML='';
+  if(!l.length){b.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return;}
+  l.forEach(function(r){
+    var c=document.createElement('div');c.className='card';if(r.done)c.style.opacity='.55';
+    var h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
+    h.textContent=r.from+' · '+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+    c.appendChild(h);
+    if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;c.appendChild(t);}
+    if(r.audio){var a=document.createElement('button');a.className='icon-btn';a.style.cssText='width:auto;padding:0 14px;font-size:14px';a.textContent='▶ شغّل الصوت';
+      a.onclick=function(){a.textContent='...';rapi('/api/audio/'+r.id).then(function(x){return x.blob();}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();a.textContent='▶ شغّل تاني';}).catch(function(){a.textContent='الصوت مش متاح';});};c.appendChild(a);}
+    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
+    var dn=document.createElement('button');dn.className='icon-btn';dn.style.cssText='width:auto;padding:0 12px;font-size:13px';dn.textContent=r.done?'رجّعه':'اتجاب ✓';
+    dn.onclick=function(){rapi('/api/request/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:!r.done})}).then(loadReq);};
+    var dl=document.createElement('button');dl.className='icon-btn';dl.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';dl.textContent='امسح';
+    dl.onclick=function(){if(confirm('تمسح الطلب؟'))rapi('/api/request/'+r.id,{method:'DELETE'}).then(loadReq);};
+    row.appendChild(dn);row.appendChild(dl);c.appendChild(row);b.appendChild(c);
+  });
+}
+$('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
+  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(){reqNote('معرفناش نعمل اللينك.');});};
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){state.range=b.dataset.r;render();};});
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab);};});
 var fb=document.getElementById('fab');fb.onclick=function(){openAdd(null);};
