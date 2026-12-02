@@ -251,7 +251,8 @@
   .cat-head .cx{color:var(--muted); font-size:14px}
   .cat-sub{display:flex; justify-content:space-between; padding:6px 24px 6px 8px; font-size:13.5px; font-weight:700; color:var(--muted)}
   svg.ic-svg{width:1.15em; height:1.15em; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-0.2em}
-  nav button .ic svg.ic-svg{width:24px; height:24px}
+  nav button .ic{display:flex; align-items:center; justify-content:center; height:24px}
+  nav button .ic svg.ic-svg{width:24px; height:24px; stroke-width:1.9; vertical-align:0}
   .cs-ico svg.ic-svg{width:20px; height:20px}
   .cs-ico{color:#fff}
   /* Cairo hierarchy: categories 700, entries/sub-categories 600, secondary 400 */
@@ -447,11 +448,11 @@
 <nav>
   <button data-tab="month"><span class="ic" data-i="cal"></span>الشهر</button>
   <button data-tab="today" class="active"><span class="ic" data-i="list"></span>التقرير</button>
-  <button class="add-fab" id="fab" title="سجل مصروف">+</button>
   <button data-tab="income"><span class="ic" data-i="wallet"></span>الدخل</button>
+  <button class="add-fab" id="fab" title="سجل مصروف">+</button>
   <button data-tab="debts"><span class="ic" data-i="card"></span>الديون</button>
   <button data-tab="goals"><span class="ic" data-i="target"></span>الأهداف</button>
-  <button data-tab="req"><span class="ic" data-i="list"></span>طلبات</button>
+  <button data-tab="req"><span class="ic" data-i="cart"></span>طلبات</button>
 </nav>
 
 <script>
