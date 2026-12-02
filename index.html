@@ -267,7 +267,12 @@
   .dg-del{border:none; background:transparent; font-size:17px; cursor:pointer}
   .g-bar{height:12px; background:var(--accent-soft); border-radius:999px; overflow:hidden; margin-top:10px}
   .g-bar i{display:block; height:100%; background:var(--accent); border-radius:999px}
-  .g-add{display:flex; gap:8px; margin-top:10px}
+  .g-add{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  .g-add .bx-n{flex:1 1 100%; order:3; font-weight:600}
+  .tx-list{max-height:55vh;overflow:auto;margin:8px 0}
+  .tx-it{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .tx-it .tx-m{flex:1;min-width:0}.tx-it b{font-size:15px}.tx-it .tx-s{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+  .tx-it button{border:none;background:none;color:var(--muted);font-size:15px;cursor:pointer;padding:4px 8px}
   .g-add input{flex:1; min-width:0; border:1px solid var(--line); border-radius:10px; padding:9px 10px; font-size:14px; font-family:inherit; font-weight:700; outline:none}
   .g-add button{border:none; background:var(--accent); color:#fff; border-radius:10px; padding:0 14px; font-size:14px; font-weight:700; font-family:inherit; cursor:pointer}
   nav button:not(.add-fab){font-size:10px}
@@ -852,6 +857,37 @@ function lkEdit(item,o){
   bg.addEventListener('click',function(e){if(e.target===bg)close();});
   document.body.appendChild(bg);
 }
+function boxTx(b){
+  var old=document.getElementById('dlgBg');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='dlgBg';bg.dir='rtl';
+  var bx=document.createElement('div');bx.id='dlgBox';bx.setAttribute('role','dialog');
+  var f=document.createElement('div');f.className='lk-f';
+  var h=document.createElement('h3');h.textContent='معاملات «'+b.name+'»';f.appendChild(h);
+  var L=document.createElement('div');L.className='tx-list';f.appendChild(L);
+  function close(){bg.remove();}
+  function paint(){
+    L.innerHTML='';
+    var ws=(b.w||[]).slice().sort(function(x,y){return x.d<y.d?1:x.d>y.d?-1:0;});
+    if(!ws.length){var e=document.createElement('div');e.className='tx-s';e.style.cssText='text-align:center;color:var(--muted);padding:16px 0';e.textContent='مفيش سحب لسه';L.appendChild(e);return;}
+    ws.forEach(function(x){
+      var r=document.createElement('div');r.className='tx-it';
+      var m=document.createElement('div');m.className='tx-m';
+      var a=document.createElement('b');a.textContent='− '+fmt(x.a)+' جنيه';
+      var sub=document.createElement('div');sub.className='tx-s';
+      sub.textContent=new Intl.DateTimeFormat(LOCN,{day:'numeric',month:'long',year:'numeric'}).format(new Date(x.d+'T12:00:00'))+(x.n?' · '+x.n:'');
+      m.appendChild(a);m.appendChild(sub);
+      var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.title='شيل';
+      rm.onclick=function(){b.w=b.w.filter(function(y){return y.id!==x.id;});save();render();paint();};
+      r.appendChild(m);r.appendChild(rm);L.appendChild(r);
+    });
+  }
+  paint();
+  var bs=document.createElement('div');bs.id='dlgBtns';
+  var cn=document.createElement('button');cn.type='button';cn.className='ok';cn.textContent='تمام';cn.onclick=close;bs.appendChild(cn);
+  bx.appendChild(f);bx.appendChild(bs);bg.appendChild(bx);
+  bg.addEventListener('click',function(e){if(e.target===bg)close();});
+  document.body.appendChild(bg);
+}
 var incMenuEl=null;
 function closeIncMenu(){if(incMenuEl){incMenuEl.remove();incMenuEl=null;}}
 document.addEventListener('click',closeIncMenu);
@@ -1320,13 +1356,13 @@ function renderBoxes(){
   state.boxes.forEach(function(b){
     var bal=bxBal(b);tot+=bal;var am=bxAmt(b,monthStr());
     var c=document.createElement('div');c.className='dg-card';
-    c.innerHTML='<div class="dg-top"><span class="nm bx-nm"></span><button class="dg-more" title="خيارات">⋮</button></div><div class="bx-bal"><span>الرصيد:</span> <b class="'+(bal<0?'net-neg':'')+'">'+fmt(bal)+'</b> <span>جنيه</span></div><div class="dg-sub"><span>بيتحط فيه كل شهر:</span> <b>'+fmt(am)+'</b> <span>جنيه</span></div><div class="g-add"><input class="bx-w" type="text" inputmode="decimal" placeholder="صرفت من الصندوق كام؟"><button>اسحب</button></div><div class="bx-log"></div>';
+    c.innerHTML='<div class="dg-top"><span class="nm bx-nm"></span><button class="dg-more" title="خيارات">⋮</button></div><div class="bx-bal"><span>الرصيد:</span> <b class="'+(bal<0?'net-neg':'')+'">'+fmt(bal)+'</b> <span>جنيه</span></div><div class="dg-sub"><span>بيتحط فيه كل شهر:</span> <b>'+fmt(am)+'</b> <span>جنيه</span></div><div class="g-add"><input class="bx-w" type="text" inputmode="decimal" placeholder="صرفت من الصندوق كام؟"><button>اسحب</button><input class="bx-n" type="text" maxlength="80" placeholder="صرفتها فين؟ (اختياري)"></div><div class="bx-log"></div>';
     c.querySelector('.bx-nm').textContent=b.name;
-    (function(mb){mb.onclick=function(ev){ev.stopPropagation();openRowMenu(mb,[['تعديل',function(){lkEdit(b,{title:'تعديل الصندوق',amtLabel:'المبلغ كل شهر',amtVal:am,allowZero:true,onSave:function(n,a){b.name=n;setBoxAmt(b,a||0);}});}],['حذف',function(){askC('تمسح «'+b.name+'»؟','مسح',function(){state.boxes=state.boxes.filter(function(x){return x.id!==b.id;});lkSet(b.id,'');save();render();});},true]]);};})(c.querySelector('.dg-more'));
+    (function(mb){mb.onclick=function(ev){ev.stopPropagation();openRowMenu(mb,[['المعاملات',function(){boxTx(b);}],['تعديل',function(){lkEdit(b,{title:'تعديل الصندوق',amtLabel:'المبلغ كل شهر',amtVal:am,allowZero:true,onSave:function(n,a){b.name=n;setBoxAmt(b,a||0);}});}],['حذف',function(){askC('تمسح «'+b.name+'»؟','مسح',function(){state.boxes=state.boxes.filter(function(x){return x.id!==b.id;});lkSet(b.id,'');save();render();});},true]]);};})(c.querySelector('.dg-more'));
     var wi=c.querySelector('.bx-w');
-    c.querySelector('.g-add button').onclick=function(){var n=numOf(wi.value);if(!n)return;b.w=b.w||[];b.w.push({id:uid(),d:todayStr(new Date()),a:n});save();render();};
+    c.querySelector('.g-add button').onclick=function(){var n=numOf(wi.value);if(!n)return;b.w=b.w||[];b.w.push({id:uid(),d:todayStr(new Date()),a:n,n:c.querySelector('.bx-n').value.trim()});save();render();};
     var lg=c.querySelector('.bx-log');
-    (b.w||[]).slice(-5).reverse().forEach(function(x){var r=document.createElement('div');r.className='bx-row';var sp=document.createElement('span');sp.textContent='− '+fmt(x.a)+' · '+new Intl.DateTimeFormat(LOCN,{day:'numeric',month:'long'}).format(new Date(x.d+'T12:00:00'));var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.title='شيل';rm.onclick=function(){b.w=b.w.filter(function(y){return y.id!==x.id;});save();render();};r.appendChild(sp);r.appendChild(rm);lg.appendChild(r);});
+    (b.w||[]).slice(-5).reverse().forEach(function(x){var r=document.createElement('div');r.className='bx-row';var sp=document.createElement('span');sp.textContent='− '+fmt(x.a)+' · '+new Intl.DateTimeFormat(LOCN,{day:'numeric',month:'long'}).format(new Date(x.d+'T12:00:00'))+(x.n?' · '+x.n:'');var rm=document.createElement('button');rm.type='button';rm.textContent='✕';rm.title='شيل';rm.onclick=function(){b.w=b.w.filter(function(y){return y.id!==x.id;});save();render();};r.appendChild(sp);r.appendChild(rm);lg.appendChild(r);});
     lkApply(c,b,'dg');L.appendChild(c);
   });
   if(!state.boxes.length)L.appendChild(emptyState('اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).'));
@@ -1471,7 +1507,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
