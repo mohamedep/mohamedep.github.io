@@ -1173,7 +1173,7 @@ $('goalAdd').onclick=function(){var n=$('goalName').value.trim(),a=numOf($('goal
 'اكتب الاسم':'Enter a name','الاسم ده موجود':'That name already exists','«أخرى» ماتتغيرش':'«أخرى» cannot be changed','اكتب المبلغ الأول':'Enter the amount first',
 'مش فاهم المبلغ، اكتبه':"Couldn't read the amount, type it",'اتدفع الشهر ده':'Paid this month',
 'ضيف الأقساط والديون اللي عليك كل شهر، زي القسط والإيجار.':'Add your monthly installments and debts, like rent.','اكتب أهدافك المالية، وضيف عليها كل ما تدخر.':'Write your financial goals and add to them as you save.',
-'بدون فئة فرعية':'No subcategory','مستنية':'Pending','اتجابت':'Done'};
+'بدون فئة فرعية':'No subcategory','ضيف مبلغ للهدف':'Add amount to goal','مستنية':'Pending','اتجابت':'Done'};
   var PT=[[/^متوسط الإنفاق اليومي: (.+) جنيه$/,'Daily average: $1 EGP'],[/^الصافي بعد الدخل \((.+) جنيه\):$/,'Net after income ($1 EGP):'],
   [/^عديت الحد بـ (.+) جنيه$/,'Over the limit by $1 EGP'],[/^فاضل (.+) جنيه$/,'Left: $1 EGP'],[/^صافي الشهر: (.+) ج$/,'Net this month: $1 EGP'],
   [/^تمسح «(.*)»؟ مصاريفها هتروح لـ «أخرى»\.$/,'Delete «$1»? Its expenses will move to «أخرى».'],[/^تمسح «(.*)»؟$/,'Delete «$1»?'],
@@ -1182,7 +1182,7 @@ $('goalAdd').onclick=function(){var n=$('goalName').value.trim(),a=numOf($('goal
   [/^إضافة فئة فرعية$/,'Add subcategory'],[/^إضافة فئة رئيسية$/,'Add main category'],[/^تعديل فئة فرعية$/,'Edit subcategory'],[/^تعديل فئة رئيسية$/,'Edit main category'],
   [/^إجمالي الشهر: (.+) · اتدفع: (.+)$/,'Month total: $1 · Paid: $2'],
   [/^(.+) من (.+) جنيه · اتحقق 🎉$/,'$1 of $2 EGP · Achieved 🎉'],[/^(.+) من (.+) جنيه · فاضل (.+)$/,'$1 of $2 EGP · Left $3'],
-  [/^من إجمالي مطلوب (.+) جنيه$/,'Of a total target of $1 EGP']];
+  [/^من إجمالي مطلوب (.+) جنيه$/,'Of a total target of $1 EGP'],[/^([\d.,\-−]+) جنيه$/,'$1 EGP'],[/^([\d.,\-−]+) ج$/,'$1 EGP']];
   function tr(s){
     var t=s.trim();if(!t||!/[ء-ي→]/.test(t))return null;
     if(Object.prototype.hasOwnProperty.call(EX,t))return s.replace(t,EX[t]);
