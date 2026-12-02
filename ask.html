@@ -31,7 +31,7 @@ var API='https://masarifi-api.mohamedsabriwork.workers.dev';var code=new URLSear
 function $(i){return document.getElementById(i)}
 function msg(t,bad){var m=$('m');m.textContent=t;m.className='m'+(bad?' e':'')}
 fetch(API+'/api/ask/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
- $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false;loadList();setInterval(function(){if(!document.hidden)loadList()},20000)}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
+ $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false;loadList();startPoll()}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
 $('st').onclick=function(){var v=$('t').value.trim();if(!v)return;$('st').disabled=true;
  fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v})}).then(function(r){if(!r.ok)throw 0;$('t').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
 var mr,chunks=[],blob=null,tick,sec=0,stream;
@@ -48,8 +48,10 @@ $('rec').onclick=function(){
 $('sa').onclick=function(){if(!blob)return;$('sa').disabled=true;
  fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;msg('الصوت اتبعت ✅');loadList();$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
 
-var sig='';
-function loadList(){fetch(API+'/api/ask/'+code+'/list').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){var s=JSON.stringify(l);if(s===sig)return;sig=s;renderList(l)}).catch(function(){})}
+var sig='',cur=[],lv='';
+function startPoll(){setInterval(poll,2000);document.addEventListener('visibilitychange',function(){if(!document.hidden)loadList()});window.addEventListener('focus',loadList)}
+function poll(){if(document.hidden)return;fetch(API+'/api/ask/'+code+'/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==lv){lv=d.v;loadList()}}).catch(function(){})}
+function loadList(){fetch(API+'/api/ask/'+code+'/list').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){cur=l;var s=JSON.stringify(l);if(s===sig)return;sig=s;renderList(l)}).catch(function(){})}
 function renderList(l){var b=$('ls');b.innerHTML='';
  if(!l.length){b.innerHTML='<div class="em2">لسه مبعتّش حاجة.</div>';return}
  var pend=l.filter(function(r){return !r.done}),fin=l.filter(function(r){return r.done});
@@ -59,7 +61,7 @@ function renderList(l){var b=$('ls');b.innerHTML='';
   if(r.done&&i===pend.length)hd('✅ اتجابت ('+fin.length+')');
   var c=document.createElement('div');c.className='it'+(r.done?' d':'');
   var ck=document.createElement('input');ck.type='checkbox';ck.checked=!!r.done;
-  ck.onchange=function(){fetch(API+'/api/ask/'+code+'/done/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:ck.checked})}).then(function(){sig='';loadList()}).catch(function(){ck.checked=!ck.checked})};
+  ck.onchange=function(){var nv=ck.checked;cur=cur.map(function(x){return x.id===r.id?{id:x.id,at:x.at,done:nv,text:x.text,audio:x.audio}:x});sig=JSON.stringify(cur);renderList(cur);fetch(API+'/api/ask/'+code+'/done/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:nv})}).then(function(x){if(!x.ok)throw 0}).catch(function(){sig='';loadList()})};
   var bd=document.createElement('div');bd.className='bd';
   var tm=document.createElement('div');tm.className='tm2';tm.textContent=(r.done?'✅ ':'')+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});bd.appendChild(tm);
   if(r.text){var t=document.createElement('div');t.className='tx';t.textContent=r.text;bd.appendChild(t)}
