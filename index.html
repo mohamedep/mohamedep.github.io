@@ -357,6 +357,11 @@
         <input id="limitInput" type="text" inputmode="decimal" placeholder="من غير حد">
         <span id="limitMsg"></span>
       </div>
+      <div class="limit-row">
+        <span>احتياطي الطوارئ:</span>
+        <input id="rsvInput" type="text" inputmode="decimal" placeholder="من غير احتياطي">
+      </div>
+      <div class="sub" id="rsvLine"></div>
     </div>
     <div class="card">
       <div id="catBars"></div>
@@ -531,16 +536,29 @@ function parseEntry(text){
   return {amount:amount,item:item,date:date};
 }
 
-var state={expenses:[],income:[],debts:[],goals:[],limit:null,viewMonth:monthStr(),tab:'today',editing:null};
+var state={expenses:[],income:[],debts:[],goals:[],limit:null,rsv:{},viewMonth:monthStr(),tab:'today',editing:null};
 function load(){
   try{
     var raw=localStorage.getItem(STORE_KEY);
-    if(raw){var d=JSON.parse(raw); if(d.expenses)state.expenses=d.expenses; if(d.income)state.income=d.income; if(d.debts)state.debts=d.debts; if(d.goals)state.goals=d.goals; if(typeof d.limit==='number')state.limit=d.limit; if(d.cats&&d.cats.length&&d.subs&&d.icons){CATS=d.cats;SUBS=d.subs;CAT_ICO=d.icons;if(d.kw)KEYWORDS=d.kw;}}
+    if(raw){var d=JSON.parse(raw); if(d.expenses)state.expenses=d.expenses; if(d.income)state.income=d.income; if(d.debts)state.debts=d.debts; if(d.goals)state.goals=d.goals; if(typeof d.limit==='number')state.limit=d.limit; if(d.rsv&&typeof d.rsv==='object')state.rsv=d.rsv; if(d.cats&&d.cats.length&&d.subs&&d.icons){CATS=d.cats;SUBS=d.subs;CAT_ICO=d.icons;if(d.kw)KEYWORDS=d.kw;}}
   }catch(e){}
 }
 function save(){
   if(typeof schedBackup==='function')schedBackup();
-  try{localStorage.setItem(STORE_KEY,JSON.stringify({expenses:state.expenses,income:state.income,debts:state.debts,goals:state.goals,limit:state.limit,cats:CATS,subs:SUBS,icons:CAT_ICO,kw:KEYWORDS}));}catch(e){}
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({expenses:state.expenses,income:state.income,debts:state.debts,goals:state.goals,limit:state.limit,rsv:state.rsv,cats:CATS,subs:SUBS,icons:CAT_ICO,kw:KEYWORDS}));}catch(e){}
+}
+function nextMonthStr(m){var y=+m.slice(0,4),mo=+m.slice(5,7);return monthStr(new Date(y,mo,1));}
+function rsvCalc(m){
+  var R=state.rsv||{};var keys=Object.keys(R).filter(function(k){return +R[k]>0;}).sort();
+  function spent(mm){return state.expenses.filter(function(e){return e.date.slice(0,7)===mm&&e.category==='طوارئ';}).reduce(function(s,e){return s+e.amount;},0);}
+  if(!keys.length||m<keys[0]){var s0=spent(m);return {amt:0,carry:0,avail:0,sp:s0,rem:0,over:s0};}
+  var cur=keys[0],carry=0,res=null;
+  for(var i=0;i<240;i++){
+    var amt=+R[cur]||0,avail=carry+amt,sp=spent(cur);
+    res={amt:amt,carry:carry,avail:avail,sp:sp,rem:Math.max(0,avail-sp),over:Math.max(0,sp-avail)};
+    if(cur>=m)break;carry=res.rem;cur=nextMonthStr(cur);
+  }
+  return res;
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 
@@ -666,7 +684,8 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
   var mTotal=monthExp.reduce(function(s,e){return s+e.amount;},0);
   $('monthTotal').innerHTML=fmt(mTotal)+' <small>جنيه</small>';
   var inc=incomeIncluded();
-  var net=inc-mTotal;
+  var RV=rsvCalc(m);
+  var net=inc-(mTotal-RV.sp)-RV.over-RV.amt;
   var avgEl=$('monthAvg');
   var daysInMonth=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
   var elapsed=(m===monthStr())? new Date().getDate() : daysInMonth;
@@ -676,6 +695,15 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
     netEl.innerHTML='صافي بعد الدخل (دخلك '+fmt(inc)+' جنيه): <b class="'+(net>=0?'net-pos':'net-neg')+'">'+fmt(net)+' جنيه</b>';
   }else{netEl.textContent='ضيف مصادر دخلك من تبويب «الدخل» عشان تشوف الصافي.';}
 
+  var ri=$('rsvInput');if(document.activeElement!==ri){ri.value=RV.amt?String(RV.amt):'';}
+  var rl=$('rsvLine');
+  if(RV.avail>0){
+    var h='<span>محجوز للطوارئ:</span> <b>'+fmt(RV.amt)+'</b> <span>جنيه</span><br><span>المتاح:</span> <b>'+fmt(RV.avail)+'</b> <span>جنيه</span>';
+    if(RV.carry>0)h+=' <span>(منها</span> <b>'+fmt(RV.carry)+'</b> <span>من الشهر اللي فات)</span>';
+    h+='<br><span>اتصرف منه:</span> <b>'+fmt(RV.sp)+'</b> · <span>الباقي:</span> <b>'+fmt(RV.rem)+'</b> <span>جنيه</span>';
+    if(RV.over>0)h+='<br><b class="net-neg">'+fmt(RV.over)+'</b> <span>زيادة عن الاحتياطي</span>';
+    rl.innerHTML=h;
+  }else rl.innerHTML='';
   var lim=$('limitInput'), lm=$('limitMsg');
   if(document.activeElement!==lim){lim.value=state.limit?String(state.limit):'';}
   var mtEl=$('monthTotal');
@@ -960,6 +988,7 @@ $('nextM').onclick=function(){
   if(mo>11){mo=0;y++;}
   state.viewMonth=y+'-'+String(mo+1).padStart(2,'0');render();
 };
+$('rsvInput').addEventListener('input',function(){var v=toLatin($('rsvInput').value.trim()).replace(/,/g,'.');var n=parseFloat(v);var m=state.viewMonth;if(isFinite(n)&&n>0)state.rsv[m]=n;else delete state.rsv[m];save();render();});
 $('limitInput').addEventListener('input',function(){var v=toLatin($('limitInput').value.trim()).replace(/,/g,'.');var n=parseFloat(v);state.limit=(isFinite(n)&&n>0)?n:null;save();render();});
 $('limitInput').addEventListener('change',function(){
   var v=toLatin($('limitInput').value.trim()).replace(/,/g,'.');
@@ -1358,7 +1387,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'احتياطي الطوارئ:':'Emergency fund:','من غير احتياطي':'No fund','محجوز للطوارئ:':'Set aside:','المتاح:':'Available:','(منها':'(incl.','من الشهر اللي فات)':'from last month)','اتصرف منه:':'Spent from it:','الباقي:':'Left:','زيادة عن الاحتياطي':'over the fund','طوارئ':'Emergency','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
@@ -1425,6 +1454,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
   walk(document.body);document.title='Where did it go?';
 })();
 load();
+(function(){if(CATS.indexOf('طوارئ')<0)CATS.splice(Math.max(0,CATS.length-1),0,'طوارئ');if(!SUBS['طوارئ'])SUBS['طوارئ']=[];if(!CAT_ICO['طوارئ'])CAT_ICO['طوارئ']='🚨';})();
 render();
 })();
 </script>
