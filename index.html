@@ -622,11 +622,11 @@ var catOpen={};
 function render(){
   renderDebts();renderGoals();
   var rng=state.range||'day';
-  var now=new Date(), today=todayStr(now), startStr;
+  var now=new Date(), today=todayStr(now), startStr, endStr=today;
   if(rng==='day'){startStr=today;}
-  else if(rng==='week'){var back=(now.getDay()+2)%7;var sd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back);startStr=todayStr(sd);}
+  else if(rng==='week'){var back=(now.getDay()+2)%7;var sd=new Date(now.getFullYear(),now.getMonth(),now.getDate()-back);startStr=todayStr(sd);endStr=todayStr(new Date(now.getFullYear(),now.getMonth(),now.getDate()-back+6));}
   else{startStr=monthStr(now)+'-01';}
-  var todays=state.expenses.filter(function(e){return e.date>=startStr&&e.date<=today;}).sort(function(a,b){return b.ts-a.ts;});
+  var todays=state.expenses.filter(function(e){return e.date>=startStr&&e.date<=endStr;}).sort(function(a,b){return b.ts-a.ts;});
   var tTotal=todays.reduce(function(s,e){return s+e.amount;},0);
   $('todayTotal').innerHTML=fmt(tTotal)+' <small>جنيه</small>';
   $('todayLabel').textContent=rng==='day'?'مصروف النهاردة':(rng==='week'?'مصروف الأسبوع ده لحد دلوقتي':'مصروف الشهر ده');
