@@ -262,6 +262,11 @@
   .sub,.label,.big small,.day-head,.day-head .dh-date,.row .time,#limitMsg,.limit-row span,.inc-top .label,.dg-sub,.empty,#entryHint,.cs-search input::placeholder{font-weight:400}
   .cat-sub span:last-child,.cat-bar .val{font-weight:400}
 
+
+  .acc-b{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}
+  .acc-b.p{background:var(--accent);color:#fff;border-color:var(--accent)} .acc-b.d{color:var(--red)}
+  .acc-in{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px;margin-top:8px;text-align:center;letter-spacing:2px}
+  .acc-m{margin-top:10px;min-height:20px;font-size:14px;color:var(--muted);line-height:1.8} .acc-code{font-size:26px;font-weight:700;letter-spacing:4px;text-align:center;direction:ltr;margin:8px 0}
   :root[data-theme=dark]{--bg:#141210;--card:#1f1c1a;--card2:#2a2623;--ink:#f1ede8;--muted:#a39b92;--line:#38332f;--red:#f87171;--red-soft:#3a1d1d;--green:#4ade80;color-scheme:dark}
   .hd-right{display:flex;align-items:center;gap:8px}
   #menuBtn{width:38px;height:38px;border:none;background:transparent;color:var(--ink);font-size:24px;border-radius:10px;cursor:pointer}
@@ -289,9 +294,7 @@
   <div class="hd-right"><div class="net-chip" id="headerNet"></div><button id="menuBtn" aria-label="القائمة">⋮</button></div>
 </header>
 <div id="topMenu" hidden><button id="mAcc">👤 الحساب</button><button id="mSet">⚙️ الإعدادات</button></div>
-<div id="accScreen" class="panel" hidden><div class="ph"><button class="pback" aria-label="رجوع">→</button><h2>الحساب</h2></div><div class="pb">
-  <div class="card"><div style="font-weight:700;margin-bottom:6px">أنت مش مسجّل دخول</div>
-  <div class="note">تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.</div></div></div></div>
+<div id="accScreen" class="panel" hidden><div class="ph"><button class="pback" aria-label="رجوع">→</button><h2>الحساب</h2></div><div class="pb" id="accBody"></div></div>
 <div id="setScreen" class="panel" hidden><div class="ph"><button class="pback" aria-label="رجوع">→</button><h2>الإعدادات</h2></div><div class="pb">
   <div class="set-t">المظهر</div><div class="opts" id="optTheme"><button data-v="light">☀️ فاتح</button><button data-v="dark">🌙 غامق</button><button data-v="auto">تلقائي</button></div>
   <div class="set-t">اللون</div><div class="opts" id="optAccent"></div>
@@ -520,6 +523,7 @@ function load(){
   }catch(e){}
 }
 function save(){
+  if(typeof schedBackup==='function')schedBackup();
   try{localStorage.setItem(STORE_KEY,JSON.stringify({expenses:state.expenses,income:state.income,debts:state.debts,goals:state.goals,limit:state.limit,cats:CATS,subs:SUBS,icons:CAT_ICO,kw:KEYWORDS}));}catch(e){}
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
@@ -764,7 +768,7 @@ function switchTab(t){
 /* ===== الطلبات (Worker) ===== */
 var WORKER_URL='https://masarifi-api.mohamedsabriwork.workers.dev';
 var ASK_BASE=location.origin+'/ask.html?c=';
-function rtok(){return localStorage.getItem('masarifi.owner')||'';}
+function rtok(){var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}return localStorage.getItem('masarifi.owner')||(ss&&ss.token)||'';}
 function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
   return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
 function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
@@ -1129,6 +1133,80 @@ $('goalAdd').onclick=function(){var n=$('goalName').value.trim(),a=numOf($('goal
   document.getElementById('mSet').onclick=function(){menu.hidden=true;document.getElementById('setScreen').hidden=false;};
   document.querySelectorAll('.pback').forEach(function(b){b.onclick=function(){b.closest('.panel').hidden=true;};});
 })();
+
+var GCID='794659993548-13kasme9bm3iri6nmfau9thu6lmja336.apps.googleusercontent.com';
+function sessGet(){try{return JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){return null;}}
+function sessSet(x){if(x)localStorage.setItem('masarifi.sess',JSON.stringify(x));else localStorage.removeItem('masarifi.sess');}
+function wapi(path,opt){opt=opt||{};var ss=sessGet();opt.headers=Object.assign({authorization:'Bearer '+(ss?ss.token:'')},opt.headers||{});
+  return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r.json();});}
+function accMsg(t){var m=$('accMsg');if(m)m.textContent=t||'';}
+function localHas(){return (state.expenses.length+state.income.length+state.debts.length+state.goals.length)>0;}
+var bkTimer=null,bkPending=false,gsiReady=false;
+function schedBackup(){if(!sessGet())return;bkPending=true;clearTimeout(bkTimer);bkTimer=setTimeout(function(){doBackup(false);},30000);}
+document.addEventListener('visibilitychange',function(){if(document.hidden&&bkPending&&sessGet())doBackup(false);});
+function doBackup(manual){
+  bkPending=false;clearTimeout(bkTimer);
+  if(!sessGet())return Promise.resolve();
+  var data=localStorage.getItem(STORE_KEY)||'{}';
+  if(manual)accMsg('بنحفظ النسخة…');
+  return wapi('/api/backup',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({data:data})}).then(function(d){localStorage.setItem('masarifi.bkat',String(d.at));if(manual){accMsg('اتحفظت النسخة ✓');renderAcc();}}).catch(function(e){if(e.status===401){sessSet(null);renderAcc();}else if(manual)accMsg('معرفناش نحفظ، جرّب تاني.');});
+}
+function doRestore(c){localStorage.setItem(STORE_KEY,c.data);localStorage.setItem('masarifi.bkat',String(c.at));location.reload();}
+function afterLogin(){
+  return wapi('/api/backup').then(function(c){
+    if(c&&c.at){
+      if(!localHas()){accMsg('بنرجّع نسختك…');doRestore(c);return;}
+      if(confirm('في نسخة محفوظة على حسابك. تستبدل بيانات الجهاز بيها؟\nموافق = استرجع النسخة\nإلغاء = ارفع بيانات الجهاز بدلها')){doRestore(c);return;}
+    }
+    return doBackup(false).then(function(){renderAcc();});
+  }).catch(function(){renderAcc();});
+}
+function onCred(resp){
+  accMsg('بنسجّل دخولك…');
+  var ot=localStorage.getItem('masarifi.owner');
+  fetch(WORKER_URL+'/api/auth/google',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+(ot||'')},body:JSON.stringify({credential:resp.credential})})
+   .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){sessSet(d);afterLogin();}).catch(function(){accMsg('تسجيل الدخول ما نفعش، جرّب تاني.');});
+}
+function loadGsi(){
+  if(gsiReady||!navigator.onLine){return;}
+  var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+  sc.onload=function(){try{google.accounts.id.initialize({client_id:GCID,callback:onCred,ux_mode:'popup',auto_select:false});gsiReady=true;var g=$('gbtn');if(g)google.accounts.id.renderButton(g,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:260,locale:'ar'});}catch(e){accMsg('تسجيل جوجل مش شغال على الجهاز ده. استخدم كود الربط من جهاز تاني.');}};
+  sc.onerror=function(){accMsg('تسجيل جوجل مش شغال على الجهاز ده. استخدم كود الربط من جهاز تاني.');};
+  document.head.appendChild(sc);
+}
+function mk(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e;}
+var accOpened=false;
+function renderAcc(){
+  var b=$('accBody');if(!b)return;b.innerHTML='';var ss=sessGet();var c=mk('div','card');
+  if(!ss){
+    c.appendChild(mk('div','','أنت مش مسجّل دخول'));c.firstChild.style.cssText='font-weight:700;margin-bottom:6px';
+    c.appendChild(mk('div','note','سجّل دخول بحساب جوجل عشان نحفظ نسخة من بياناتك وتفتحها من أي جهاز.'));
+    var g=mk('div');g.id='gbtn';g.style.cssText='margin-top:14px;display:flex;justify-content:center;min-height:44px';c.appendChild(g);
+    b.appendChild(c);
+    var c2=mk('div','card');c2.appendChild(mk('div','','عندك كود ربط من جهاز تاني؟'));c2.firstChild.style.fontWeight='700';
+    var inp=mk('input','acc-in');inp.id='linkIn';inp.placeholder='XXXX-XXXX';inp.maxLength=9;inp.autocapitalize='off';c2.appendChild(inp);
+    var bt=mk('button','acc-b','اربط');bt.onclick=function(){var v=inp.value.trim();if(!v)return;accMsg('بنربط…');
+      fetch(WORKER_URL+'/api/link/redeem',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:v})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){sessSet(d);afterLogin();}).catch(function(){accMsg('الكود غلط أو خلص وقته.');});};c2.appendChild(bt);
+    b.appendChild(c2);
+    b.appendChild(mk('div','acc-m',''));b.lastChild.id='accMsg';
+    if(accOpened)loadGsi();if(gsiReady){try{google.accounts.id.renderButton(g,{theme:'outline',size:'large',text:'signin_with',shape:'pill',width:260,locale:'ar'});}catch(e){}}
+    return;
+  }
+  c.appendChild(mk('div','','✅ مسجّل دخول'));c.firstChild.style.cssText='font-weight:700;margin-bottom:6px';
+  c.appendChild(mk('div','note',(ss.name||'')+' · '+(ss.email||'')));
+  var at=+localStorage.getItem('masarifi.bkat')||0;
+  c.appendChild(mk('div','note',at?('آخر نسخة: '+new Date(at).toLocaleString(LOCN,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'لسه مفيش نسخة.'));
+  b.appendChild(c);
+  var b1=mk('button','acc-b p','انسخ احتياطي دلوقتي');b1.onclick=function(){doBackup(true);};b.appendChild(b1);
+  var b2=mk('button','acc-b','استرجع آخر نسخة');b2.onclick=function(){
+    wapi('/api/backup').then(function(d){if(!d||!d.at){accMsg('مفيش نسخة محفوظة.');return;}if(confirm('تستبدل بيانات الجهاز بآخر نسخة محفوظة؟'))doRestore(d);}).catch(function(){accMsg('معرفناش نجيب النسخة.');});};b.appendChild(b2);
+  var b3=mk('button','acc-b','ربط جهاز تاني');b3.onclick=function(){wapi('/api/link',{method:'POST'}).then(function(d){var cd=d.code.slice(0,4)+'-'+d.code.slice(4);var m=$('accCode');m.textContent=cd;$('accCodeNote').textContent='اكتب الكود ده في الجهاز التاني (تبويب الحساب > عندك كود ربط). صالح 5 دقايق.';}).catch(function(){accMsg('معرفناش نعمل كود.');});};b.appendChild(b3);
+  var cd=mk('div','acc-code','');cd.id='accCode';b.appendChild(cd);var cn=mk('div','acc-m','');cn.id='accCodeNote';b.appendChild(cn);
+  var b4=mk('button','acc-b d','تسجيل خروج');b4.onclick=function(){wapi('/api/logout',{method:'POST'}).catch(function(){});sessSet(null);renderAcc();};b.appendChild(b4);
+  var m=mk('div','acc-m','');m.id='accMsg';b.appendChild(m);
+}
+document.getElementById('mAcc').addEventListener('click',function(){accOpened=true;renderAcc();});
+renderAcc();
 (function(){
   var ids=['addScreen','catSheet','catEdit','accScreen','setScreen'],on={},skip=0;
   function vis(i){return !$(i).hidden;}
@@ -1177,7 +1255,7 @@ $('goalAdd').onclick=function(){var n=$('goalName').value.trim(),a=numOf($('goal
 'اكتب الاسم':'Enter a name','الاسم ده موجود':'That name already exists','«أخرى» ماتتغيرش':'«أخرى» cannot be changed','اكتب المبلغ الأول':'Enter the amount first',
 'مش فاهم المبلغ، اكتبه':"Couldn't read the amount, type it",'اتدفع الشهر ده':'Paid this month',
 'ضيف الأقساط والديون اللي عليك كل شهر، زي القسط والإيجار.':'Add your monthly installments and debts, like rent.','اكتب أهدافك المالية، وضيف عليها كل ما تدخر.':'Write your financial goals and add to them as you save.',
-'بدون فئة فرعية':'No subcategory','ضيف مبلغ للهدف':'Add amount to goal','مستنية':'Pending','اتجابت':'Done'};
+'بدون فئة فرعية':'No subcategory','سجّل دخول بحساب جوجل عشان نحفظ نسخة من بياناتك وتفتحها من أي جهاز.':'Sign in with Google to back up your data and open it on any device.','عندك كود ربط من جهاز تاني؟':'Have a link code from another device?','اربط':'Link','✅ مسجّل دخول':'✅ Signed in','انسخ احتياطي دلوقتي':'Back up now','استرجع آخر نسخة':'Restore latest backup','ربط جهاز تاني':'Link another device','تسجيل خروج':'Sign out','لسه مفيش نسخة.':'No backup yet.','اتحفظت النسخة ✓':'Backup saved ✓','بنحفظ النسخة…':'Saving backup…','معرفناش نحفظ، جرّب تاني.':"Couldn't save, try again.",'بنسجّل دخولك…':'Signing you in…','تسجيل الدخول ما نفعش، جرّب تاني.':'Sign-in failed, try again.','الكود غلط أو خلص وقته.':'Wrong or expired code.','بنربط…':'Linking…','بنرجّع نسختك…':'Restoring your backup…','مفيش نسخة محفوظة.':'No backup saved.','معرفناش نجيب النسخة.':"Couldn't fetch the backup.",'معرفناش نعمل كود.':"Couldn't create a code.",'تسجيل جوجل مش شغال على الجهاز ده. استخدم كود الربط من جهاز تاني.':"Google sign-in doesn't work on this device. Use a link code from another device.",'اكتب الكود ده في الجهاز التاني (تبويب الحساب > عندك كود ربط). صالح 5 دقايق.':'Enter this code on the other device (Account > Have a link code). Valid for 5 minutes.','تستبدل بيانات الجهاز بآخر نسخة محفوظة؟':'Replace this device\'s data with the latest backup?','ضيف مبلغ للهدف':'Add amount to goal','مستنية':'Pending','اتجابت':'Done'};
   var PT=[[/^متوسط الإنفاق اليومي: (.+) جنيه$/,'Daily average: $1 EGP'],[/^الصافي بعد الدخل \((.+) جنيه\):$/,'Net after income ($1 EGP):'],
   [/^عديت الحد بـ (.+) جنيه$/,'Over the limit by $1 EGP'],[/^فاضل (.+) جنيه$/,'Left: $1 EGP'],[/^صافي الشهر: (.+) ج$/,'Net this month: $1 EGP'],
   [/^تمسح «(.*)»؟ مصاريفها هتروح لـ «أخرى»\.$/,'Delete «$1»? Its expenses will move to «أخرى».'],[/^تمسح «(.*)»؟$/,'Delete «$1»?'],
