@@ -403,7 +403,11 @@
   </section>
 
   <section id="tab-req" hidden>
-    <div class="card">
+    <div class="card" id="ownNote" hidden>
+      <div style="font-weight:700;margin-bottom:6px">🔒 الطلبات خاصة بصاحب التطبيق</div>
+      <div style="font-size:14px;color:var(--muted);line-height:1.8">اللينكات والطلبات بتظهر على جهاز صاحب التطبيق بس. لو ده جهازك: افتح ⋮ ثم الحساب، وسجّل دخول بحساب جوجل، أو اكتب كود الربط من جهازك الأول.</div>
+    </div>
+    <div class="card" id="invBox">
       <div style="font-size:14px;color:var(--muted);margin-bottom:8px">ضيف لينك لشخص (مراتك مثلاً) يبعتلك طلباته</div>
       <div class="inc-form"><input class="nm" id="invName" type="text" placeholder="اسم الشخص"><button id="invAdd">اعمل لينك</button></div>
       <div id="invList"></div>
@@ -797,15 +801,16 @@ var ASK_BASE=location.origin+'/ask.html?c=';
 function rtok(){var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}return localStorage.getItem('masarifi.owner')||(ss&&ss.token)||'';}
 function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
   return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
+function setOwn(no){$('ownNote').hidden=!no;$('invBox').hidden=!!no;$('reqList').hidden=!!no;if(no)reqNote('');}
 function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
 function loadReq(){
   if(WORKER_URL.indexOf('__')===0){reqNote('الطلبات لسه متفعلتش.');return;}
   if(!rtok()){
-    fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){reqNote('الطلبات مربوطة بجهاز تاني. استخدم الجهاز الأول.');});
+    fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){setOwn(true);});
     return;
   }
-  rapi('/api/invites').then(function(r){return r.json();}).then(renderInv).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
-  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(){reqNote('مفيش اتصال دلوقتي.');});
+  rapi('/api/invites').then(function(r){return r.json();}).then(function(l){setOwn(false);renderInv(l);}).catch(function(e){if(e&&e.status===401)setOwn(true);else reqNote('مفيش اتصال دلوقتي.');});
+  rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(e){if(e&&e.status===401)setOwn(true);else reqNote('مفيش اتصال دلوقتي.');});
 }
 function renderInv(l){
   var b=$('invList');b.innerHTML='';
@@ -868,7 +873,7 @@ setInterval(function(){bgCheck(false);},5000);setTimeout(function(){bgCheck(true
 document.addEventListener('visibilitychange',function(){if(!document.hidden)bgCheck(true);});
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&state.tab==='req')loadReq();});window.addEventListener('focus',function(){if(state.tab==='req')loadReq();});
 $('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
-  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(){reqNote('معرفناش نعمل اللينك.');});};
+  rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(e){if(e&&e.status===401)setOwn(true);else reqNote(navigator.onLine?'معرفناش نعمل اللينك. جرب تاني بعد شوية.':'مفيش نت. اللينك محتاج اتصال.');});};
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){state.range=b.dataset.r;render();};});
 document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){switchTab(b.dataset.tab);};});
 var fb=document.getElementById('fab');fb.onclick=function(){openAdd(null);};
@@ -1285,7 +1290,7 @@ renderAcc();
 'ضيف لينك لشخص (مراتك مثلاً) يبعتلك طلباته':'Add a link for someone (e.g. your wife) to send you requests','اسم الشخص':"Person's name",'اعمل لينك':'Create link',
 'اجمالي المدخر للأهداف':'Total saved for goals','ضيف هدف':'Add a goal','الهدف (زي: لابتوب)':'Goal (e.g. laptop)','المطلوب':'Target',
 'إضافة مصروف':'Add expense','الملاحظات (زي: أرز)':'Notes (e.g. rice)','اختار الفئة':'Choose category','بحث':'Search','الاسم':'Name','أيقونة (إيموجي)':'Icon (emoji)',
-'حفظ':'Save','إلغاء':'Cancel','مسح':'Delete','الغي':'Revoke','تمام':'OK','استرجع':'Restore','استرجع النسخة':'Restore the backup','ارفع بيانات الجهاز بدلها':'Upload this device instead','تمسح السطر ده؟':'Delete this entry?','تمسح الطلب؟':'Delete this request?','انسخ اللينك:':'Copy the link:','في نسخة محفوظة على حسابك. تستبدل بيانات الجهاز بيها؟':'There is a backup on your account. Replace this device data with it?','تستبدل بيانات الجهاز بآخر نسخة محفوظة؟':'Replace this device data with the last backup?','إضافة معاملة':'Add transaction','سجل مصروف':'Add expense',
+'حفظ':'Save','إلغاء':'Cancel','مسح':'Delete','🔒 الطلبات خاصة بصاحب التطبيق':'🔒 Requests belong to the app owner','اللينكات والطلبات بتظهر على جهاز صاحب التطبيق بس. لو ده جهازك: افتح ⋮ ثم الحساب، وسجّل دخول بحساب جوجل، أو اكتب كود الربط من جهازك الأول.':'Links and requests show only on the owner device. If this is your device: open ⋮ then Account and sign in with Google, or enter the link code from your first device.','معرفناش نعمل اللينك. جرب تاني بعد شوية.':'Could not create the link. Try again shortly.','مفيش نت. اللينك محتاج اتصال.':'No internet. Creating a link needs a connection.','الغي':'Revoke','تمام':'OK','استرجع':'Restore','استرجع النسخة':'Restore the backup','ارفع بيانات الجهاز بدلها':'Upload this device instead','تمسح السطر ده؟':'Delete this entry?','تمسح الطلب؟':'Delete this request?','انسخ اللينك:':'Copy the link:','في نسخة محفوظة على حسابك. تستبدل بيانات الجهاز بيها؟':'There is a backup on your account. Replace this device data with it?','تستبدل بيانات الجهاز بآخر نسخة محفوظة؟':'Replace this device data with the last backup?','إضافة معاملة':'Add transaction','سجل مصروف':'Add expense',
 'الشهر':'Month','التقرير':'Report','الدخل':'Income','الديون':'Debts','الأهداف':'Goals','طلبات':'Requests',
 'اتعدلت ✓':'Updated ✓','مش فاهم المبلغ. اكتب حاجة زي: 30 أرز':"Couldn't read the amount. Try: 30 أرز",'تمسح السطر ده؟':'Delete this entry?',
 'تعديل':'Edit','حذف':'Delete','خيارات':'Options','مصروف الأسبوع ده لحد دلوقتي':'This week so far','مصروف الشهر ده':'This month',
