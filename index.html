@@ -308,6 +308,9 @@
   <div class="set-t">المظهر</div><div class="opts" id="optTheme"><button data-v="light">☀️ فاتح</button><button data-v="dark">🌙 غامق</button><button data-v="auto">تلقائي</button></div>
   <div class="set-t">اللون</div><div class="opts" id="optAccent"></div>
   <div class="set-t">اللغة</div><div class="opts" id="optLang"><button data-v="ar">العربية</button><button data-v="en">English</button></div>
+  <div class="set-t">الإشعارات</div><div class="opts"><button id="pushBtn">🔔 تفعيل الإشعارات</button></div><div class="entry-hint" id="pushSt"></div>
+  <div class="set-t">التذكيرات</div><div class="opts" id="rmOn"><button data-v="1">شغّال</button><button data-v="0">مقفول</button></div>
+  <div class="opts" id="rmTimes"></div><div class="entry-hint">التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)</div>
 </div></div>
 
 <main>
@@ -878,6 +881,40 @@ setInterval(function(){if(_ws&&_wsOk){try{_ws.send('ping');}catch(e){}}},30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden){wsOpen();}});
 setTimeout(wsOpen,800);setInterval(wsOpen,15000);
 setInterval(function(){_wsN++;if(_wsOk&&_wsN%10)return;pollReq();},1000);
+/* إشعارات الهاتف + التذكيرات */
+function pst(m){var e=document.getElementById('pushSt');if(e)e.textContent=m||'';}
+function u8k(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a;}
+async function pushEnable(quiet){
+  try{
+    if(!('serviceWorker' in navigator)||!window.PushManager||!window.Notification){if(!quiet)pst('الإشعارات مش مدعومة على الجهاز ده');return;}
+    if(!rtok())return;
+    if(Notification.permission!=='granted'){if(quiet)return;var p=await Notification.requestPermission();if(p!=='granted'){pst('الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد');return;}}
+    var reg=await navigator.serviceWorker.ready;
+    var k=(await (await fetch(WORKER_URL+'/api/push/key')).json()).key;if(!k){pst('الإشعارات مش متاحة دلوقتي');return;}
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8k(k)});
+    var d=await (await rapi('/api/push/sub',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})})).json();
+    var c=await caches.open('masarifi-meta');await c.put('/_pid',new Response(d.id));
+    localStorage.setItem('masarifi.push','1');
+    pst('الإشعارات شغّالة ✅');var b=document.getElementById('pushBtn');if(b)b.classList.add('on');
+  }catch(e){if(!quiet)pst('معرفتش أفعّل الإشعارات، جرّب تاني');}
+}
+var _rm=null;
+function rmDraw(){
+  if(!_rm)return;var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){}
+  document.querySelectorAll('#rmOn button').forEach(function(b){b.classList.toggle('on',(b.dataset.v==='1')===!!_rm.on);});
+  var box=document.getElementById('rmTimes');box.innerHTML='';
+  _rm.times.forEach(function(tm,i){var inp=document.createElement('input');inp.type='time';inp.value=tm;inp.style.cssText='flex:1;min-width:90px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:15px';inp.onchange=function(){if(inp.value){_rm.times[i]=inp.value;rmSave();}};box.appendChild(inp);});
+}
+function rmSave(){rapi('/api/reminders',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({on:_rm.on,times:_rm.times,tz:(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(e){return 'Africa/Cairo';}})()})}).then(function(r){return r.json();}).then(function(v){_rm=v;rmDraw();}).catch(function(){});}
+function rmLoad(){if(!rtok()||WORKER_URL.indexOf('__')===0)return;rapi('/api/reminders').then(function(r){return r.json();}).then(function(v){_rm=v;rmDraw();}).catch(function(){});}
+document.getElementById('pushBtn').onclick=function(){pushEnable(false);};
+document.querySelectorAll('#rmOn button').forEach(function(b){b.onclick=function(){if(!_rm)return;_rm.on=b.dataset.v==='1';rmSave();};});
+document.getElementById('mSet').addEventListener('click',function(){rmLoad();if(Notification&&Notification.permission==='granted'&&localStorage.getItem('masarifi.push'))pst('الإشعارات شغّالة ✅');});
+setTimeout(function(){pushEnable(true);},4000);
+function goTo(u){if(u==='add'){switchTab('today');var i=document.getElementById('entryInput');if(i){i.scrollIntoView({block:'center'});i.focus();}}else if(u==='req'){switchTab('req');}}
+(function(){var q=location.search;if(/[?&]add=1/.test(q))setTimeout(function(){goTo('add');},600);else if(/[?&]tab=req/.test(q))setTimeout(function(){goTo('req');},600);
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.go)goTo(e.data.go);});})();
 /* نقطة حمرا + هزة لما حد يضيف أو يعلّم طلب (والتطبيق مفتوح) */
 function rsig(l){return l.map(function(r){return r.id+(r.done?'1':'0');}).sort().join(',');}
 function setDot(on){var b=document.querySelector('nav button[data-tab=req]');if(b)b.classList.toggle('has-new',!!on);}
@@ -1313,7 +1350,7 @@ renderAcc();
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
