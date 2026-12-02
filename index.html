@@ -789,6 +789,7 @@ function renderInv(l){
   });
 }
 function renderReqs(l){
+  var sg=JSON.stringify(l);if(sg===window._rs)return;window._rs=sg;
   var b=$('reqList');b.innerHTML='';
   if(!l.length){b.innerHTML='<div class="empty">مفيش طلبات لسه.</div>';return;}
   var pend=l.filter(function(r){return !r.done;}),fin=l.filter(function(r){return r.done;});
@@ -814,6 +815,7 @@ function renderReqs(l){
     row.appendChild(dl);c.appendChild(row);b.appendChild(c);
   });
 }
+setInterval(function(){if(state.tab==='req'&&!document.hidden&&navigator.onLine)loadReq();},20000);
 $('invAdd').onclick=function(){var n=$('invName').value.trim();if(!n)return;
   rapi('/api/invites',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n})}).then(function(){$('invName').value='';loadReq();}).catch(function(){reqNote('معرفناش نعمل اللينك.');});};
 document.querySelectorAll('#rangeSeg button').forEach(function(b){b.onclick=function(){state.range=b.dataset.r;render();};});
