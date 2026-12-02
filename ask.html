@@ -32,6 +32,7 @@ audio{width:100%;margin-top:10px}
 <div id="kh" hidden></div>
 <h1 id="h">طلب جديد</h1><p class="s" id="s">اكتب اللي محتاجه أو سجّل رسالة صوتية (لحد دقيقة).</p>
 <div id="box" hidden>
+ <div class="c" style="display:flex;gap:10px"><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">الكمية (اختياري)<input id="qy" type="text" maxlength="30" placeholder="مثلاً: 2 كيلو" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">عاوزه بكام؟ (اختياري)<input id="bd" type="text" inputmode="decimal" maxlength="10" placeholder="جنيه" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label></div>
  <div class="c"><textarea id="t" maxlength="500" placeholder="اكتب طلبك هنا..."></textarea><button class="p" id="st">ابعت</button></div>
  <div class="or">أو</div>
  <div class="c"><button class="r" id="rec">🎙️ اضغط وسجّل</button><div id="tm" class="s" style="margin:8px 0 0;text-align:center"></div><audio id="au" controls hidden></audio><button class="p" id="sa" hidden>ابعت الصوت</button></div>
@@ -59,7 +60,7 @@ function msg(t,bad){var m=$('m');m.textContent=t;m.className='m'+(bad?' e':'')}
 fetch(API+'/api/ask/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
  $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false;loadList();startPoll()}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
 $('st').onclick=function(){var v=$('t').value.trim();if(!v)return;$('st').disabled=true;
- fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v})}).then(function(r){if(!r.ok)throw 0;$('t').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
+ fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v,qty:$('qy').value.trim(),budget:bnum()})}).then(function(r){if(!r.ok)throw 0;$('t').value='';$('qy').value='';$('bd').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
 var mr,chunks=[],blob=null,tick,sec=0,stream;
 function stop(){if(mr&&mr.state==='recording')mr.stop();clearInterval(tick)}
 $('rec').onclick=function(){
@@ -72,10 +73,11 @@ $('rec').onclick=function(){
   tick=setInterval(function(){sec++;$('tm').textContent=sec+' / 60 ث';if(sec>=60)stop()},1000)
  }).catch(function(){msg('لازم تسمح بالميكروفون',1)})};
 $('sa').onclick=function(){if(!blob)return;$('sa').disabled=true;
- fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;msg('الصوت اتبعت ✅');loadList();$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
+ fetch(API+'/api/ask/'+code+'?q='+encodeURIComponent($('qy').value.trim())+'&b='+bnum(),{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;$('qy').value='';$('bd').value='';msg('الصوت اتبعت ✅');loadList();$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
 
 var sig='',cur=[],lv='';
 function startPoll(){setInterval(poll,2000);document.addEventListener('visibilitychange',function(){if(!document.hidden)loadList()});window.addEventListener('focus',loadList)}
+function bnum(){var v=parseFloat(String($('bd').value||'').replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(',','.'));return isFinite(v)&&v>0?v:''}
 function poll(){if(document.hidden)return;fetch(API+'/api/ask/'+code+'/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==lv){lv=d.v;loadList()}}).catch(function(){})}
 function loadList(){fetch(API+'/api/ask/'+code+'/list').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){cur=l;var s=JSON.stringify(l);if(s===sig)return;sig=s;renderList(l)}).catch(function(){})}
 function renderList(l){var b=$('ls');b.innerHTML='';
