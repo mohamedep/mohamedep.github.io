@@ -353,7 +353,7 @@
       <div class="sub" id="monthAvg"></div>
       <div class="sub" id="monthNet"></div>
       <div class="limit-row">
-        <span>حد الشهر (اختياري):</span>
+        <span>حد الشهر:</span>
         <input id="limitInput" type="text" inputmode="decimal" placeholder="من غير حد">
         <span id="limitMsg"></span>
       </div>
@@ -673,7 +673,7 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
   if(monthExp.length){avgEl.textContent='متوسط الإنفاق اليومي: '+fmt(mTotal/elapsed)+' جنيه';}else{avgEl.textContent='';}
   var netEl=$('monthNet');
   if(state.income.length){
-    netEl.innerHTML='الصافي بعد الدخل ('+fmt(inc)+' جنيه): <b class="'+(net>=0?'net-pos':'net-neg')+'">'+fmt(net)+' جنيه</b>';
+    netEl.innerHTML='صافي بعد الدخل (دخلك '+fmt(inc)+' جنيه): <b class="'+(net>=0?'net-pos':'net-neg')+'">'+fmt(net)+' جنيه</b>';
   }else{netEl.textContent='ضيف مصادر دخلك من تبويب «الدخل» عشان تشوف الصافي.';}
 
   var lim=$('limitInput'), lm=$('limitMsg');
@@ -960,6 +960,7 @@ $('nextM').onclick=function(){
   if(mo>11){mo=0;y++;}
   state.viewMonth=y+'-'+String(mo+1).padStart(2,'0');render();
 };
+$('limitInput').addEventListener('input',function(){var v=toLatin($('limitInput').value.trim()).replace(/,/g,'.');var n=parseFloat(v);state.limit=(isFinite(n)&&n>0)?n:null;save();render();});
 $('limitInput').addEventListener('change',function(){
   var v=toLatin($('limitInput').value.trim()).replace(/,/g,'.');
   var n=parseFloat(v);
@@ -1357,7 +1358,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
@@ -1386,7 +1387,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 'مش فاهم المبلغ، اكتبه':"Couldn't read the amount, type it",'اتدفع الشهر ده':'Paid this month',
 'ضيف الأقساط والديون اللي عليك كل شهر، زي القسط والإيجار.':'Add your monthly installments and debts, like rent.','اكتب أهدافك المالية، وضيف عليها كل ما تدخر.':'Write your financial goals and add to them as you save.',
 'بدون فئة فرعية':'No subcategory','سجّل دخول بحساب جوجل عشان نحفظ نسخة من بياناتك وتفتحها من أي جهاز.':'Sign in with Google to back up your data and open it on any device.','عندك كود ربط من جهاز تاني؟':'Have a link code from another device?','اربط':'Link','✅ مسجّل دخول':'✅ Signed in','انسخ احتياطي دلوقتي':'Back up now','استرجع آخر نسخة':'Restore latest backup','ربط جهاز تاني':'Link another device','تسجيل خروج':'Sign out','لسه مفيش نسخة.':'No backup yet.','اتحفظت النسخة ✓':'Backup saved ✓','بنحفظ النسخة…':'Saving backup…','معرفناش نحفظ، جرّب تاني.':"Couldn't save, try again.",'بنسجّل دخولك…':'Signing you in…','تسجيل الدخول ما نفعش، جرّب تاني.':'Sign-in failed, try again.','الكود غلط أو خلص وقته.':'Wrong or expired code.','بنربط…':'Linking…','بنرجّع نسختك…':'Restoring your backup…','مفيش نسخة محفوظة.':'No backup saved.','معرفناش نجيب النسخة.':"Couldn't fetch the backup.",'معرفناش نعمل كود.':"Couldn't create a code.",'تسجيل جوجل مش شغال على الجهاز ده. استخدم كود الربط من جهاز تاني.':"Google sign-in doesn't work on this device. Use a link code from another device.",'اكتب الكود ده في الجهاز التاني (تبويب الحساب > عندك كود ربط). صالح 5 دقايق.':'Enter this code on the other device (Account > Have a link code). Valid for 5 minutes.','تستبدل بيانات الجهاز بآخر نسخة محفوظة؟':'Replace this device\'s data with the latest backup?','ضيف مبلغ للهدف':'Add amount to goal','مستنية':'Pending','اتجابت':'Done'};
-  var PT=[[/^متوسط الإنفاق اليومي: (.+) جنيه$/,'Daily average: $1 EGP'],[/^الصافي بعد الدخل \((.+) جنيه\):$/,'Net after income ($1 EGP):'],
+  var PT=[[/^متوسط الإنفاق اليومي: (.+) جنيه$/,'Daily average: $1 EGP'],[/^الصافي بعد الدخل \((.+) جنيه\):$/,'Net after income ($1 EGP):'],[/^صافي بعد الدخل \(دخلك (.+) جنيه\):$/,'Net after income (your income $1 EGP):'],
   [/^عديت الحد بـ (.+) جنيه$/,'Over the limit by $1 EGP'],[/^فاضل (.+) جنيه$/,'Left: $1 EGP'],[/^صافي الشهر: (.+) ج$/,'Net this month: $1 EGP'],
   [/^تمسح «(.*)»؟ مصاريفها هتروح لـ «أخرى»\.$/,'Delete «$1»? Its expenses will move to «أخرى».'],[/^تمسح «(.*)»؟$/,'Delete «$1»?'],
   [/^تلغي لينك (.*)؟$/,'Cancel the link for $1?'],[/^اتسجلت في «(.*)» بتاريخ إمبارح ✓$/,'Added to «$1» dated yesterday ✓'],[/^اتسجلت في «(.*)» ✓$/,'Added to «$1» ✓'],
