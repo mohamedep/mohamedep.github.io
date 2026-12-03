@@ -535,7 +535,7 @@
   <div class="as-head"><button id="asBack" title="رجوع">→</button><h2 id="asTitle">إضافة مصروف</h2></div>
   <div class="as-body">
     <div class="as-row"><span class="as-cur">ج.م</span><input id="asAmount" type="text" inputmode="decimal" placeholder="المبلغ" autocomplete="off"><button class="as-mic" id="asMic" title="سجل بالصوت">🎙️</button></div>
-    <div class="as-row"><span class="ico" id="asCatIco">📦</span><button type="button" id="asCatBtn" class="as-catbtn">أخرى</button></div>
+    <div class="as-row"><span class="cs-ico" id="asCatIco">📦</span><button type="button" id="asCatBtn" class="as-catbtn">أخرى</button></div>
     <select id="asCard" hidden></select>
     <div class="as-row"><span class="ico">☰</span><input id="asNote" type="text" placeholder="الملاحظات (زي: أرز)" autocomplete="off"></div>
     <div class="as-row as-dt"><span class="ico">📅</span><input id="asDate" type="date"><input id="asTime" type="time"></div>
@@ -1384,7 +1384,7 @@ function icon(v){var k=String(v||'').replace(/\uFE0F/g,'');var key=EMO_K[k]||(IC
 document.querySelectorAll('nav .ic[data-i]').forEach(function(n){n.innerHTML=icon(n.dataset.i);});
 var CAT_ICO={'أكل':'🍽️','مواصلات':'🚗','فواتير':'🧾','شغل':'💼','اشتراكات':'🔁','الصحة':'🩺','التسوق':'🛍️','الترفيه':'🎬','التعليم':'🎓','الأسرة':'👨‍👩‍👧','السفر':'✈️','السحب النقدي':'🏧','استثمار':'📈','تأمينات':'🛡️','أخرى':'📦'};
 var asEdit=null, asCatManual=false;
-function asSetCat(c,sub){asMain=c;asSub=sub||'';$('asCatBtn').innerHTML=icon(CAT_ICO[c]||'📦')+'<span></span>';$('asCatBtn').lastChild.textContent=' '+c+(asSub?' › '+asSub:'');}
+function asSetCat(c,sub){asMain=c;asSub=sub||'';$('asCatIco').innerHTML=icon(CAT_ICO[c]||'📦');$('asCatBtn').textContent=' '+c+(asSub?' › '+asSub:'');}
 function pad2(n){return String(n).padStart(2,'0');}
 function fillCards(sel){
   var sel=$('asCard');sel.innerHTML='';var o=document.createElement('option');o.value='';o.textContent='من أي كارت؟ (اختياري)';sel.appendChild(o);
