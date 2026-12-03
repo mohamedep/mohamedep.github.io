@@ -175,7 +175,11 @@
   .dg-eye{border:none;background:transparent;font-size:16px;cursor:pointer;opacity:.4;padding:0 4px;line-height:1}
   nav button.active{color:var(--accent)}
   #dlgBg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:flex;align-items:center;justify-content:center;padding:24px}
-  #dlgBox{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 18px 14px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);font-family:inherit}
+  #dlgBox{background:var(--card);color:var(--ink);border-radius:18px;padding:20px 18px 14px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.3);font-family:inherit;max-height:85dvh;display:flex;flex-direction:column;overflow:hidden}
+  #dlgBox .lk-f{min-height:0}
+  #dlgBox .lk-f h3,#dlgBox #dlgMsg{flex:none}
+  #dlgOpts{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:2px 2px 4px}
+  #dlgBtns{flex:none}
   #dlgMsg{font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word;margin-bottom:16px;user-select:text}
   #dlgBtns{display:flex;gap:10px}
   #dlgBtns button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
@@ -1111,10 +1115,11 @@ function dlgPick(heading,sub,opts,onPick){
   var f=document.createElement('div');f.className='lk-f';
   var h=document.createElement('h3');h.textContent=heading;f.appendChild(h);
   var m=document.createElement('div');m.id='dlgMsg';m.style.marginBottom='4px';m.textContent=sub;f.appendChild(m);
+  var optsBox=document.createElement('div');optsBox.id='dlgOpts';f.appendChild(optsBox);
   opts.forEach(function(o){
     var b=document.createElement('button');b.type='button';b.textContent=o[0];
     b.style.cssText='display:block;width:100%;margin:2px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-align:center';
-    b.onclick=function(){close();onPick(o[1]);};f.appendChild(b);
+    b.onclick=function(){close();onPick(o[1]);};optsBox.appendChild(b);
   });
   var bs=document.createElement('div');bs.id='dlgBtns';
   var cn=document.createElement('button');cn.type='button';cn.textContent='إلغاء';cn.onclick=close;
