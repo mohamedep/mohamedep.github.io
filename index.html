@@ -1684,7 +1684,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
       if(top==='dlgBg'){var d=document.getElementById('dlgBg');if(d)d.remove();}
       else if(top==='incMenu')closeIncMenu();
       else closeIt(top);
-      popClosing=null;
+      setTimeout(function(){popClosing=null;},0);
       return;
     }
     var t=e.state&&e.state.tab;
