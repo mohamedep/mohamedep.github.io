@@ -210,11 +210,12 @@
     border-radius:12px; padding:15px; font-size:17px; font-weight:700; font-family:inherit; cursor:pointer}
   .as-catbtn{flex:1; text-align:start; border:none; background:transparent; font-family:inherit; font-size:17px; font-weight:700; color:var(--ink); padding:8px 4px; cursor:pointer}
   .as-catbtn:after{content:" ▾"; color:var(--muted)}
-  #catSheet{position:absolute; inset:0; background:var(--bg); z-index:60; display:flex; flex-direction:column}
+  #catSheet{position:fixed; inset:0; max-width:480px; margin:0 auto; height:100%; max-height:100dvh; background:var(--bg); z-index:60; display:flex; flex-direction:column; overflow:hidden}
+  #catSheet .as-head,#catSheet .cs-search{flex:none}
   #catSheet[hidden]{display:none}
   .cs-search{padding:10px 16px; background:var(--card); border-bottom:1px solid var(--line)}
   .cs-search input{width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:16px; font-family:inherit; font-weight:700; outline:none}
-  .cs-list{flex:1; overflow:auto; background:var(--card); padding-bottom:80px}
+  .cs-list{flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; touch-action:pan-y; background:var(--card); padding-bottom:80px}
   .cs-fab{position:absolute; bottom:18px; left:18px; width:54px; height:54px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:30px; line-height:1; box-shadow:0 4px 14px rgba(15,118,110,.45); z-index:62; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; font-family:inherit}
   .cs-main,.cs-sub{display:flex; align-items:center; gap:12px; width:100%; border:none; background:transparent; font-family:inherit; cursor:pointer; text-align:start; color:var(--ink)}
   .cs-main{padding:14px 16px 8px; font-size:17px; font-weight:700; border-top:1px solid var(--line)}
