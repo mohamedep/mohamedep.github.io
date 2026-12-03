@@ -1660,17 +1660,17 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
   ids.forEach(function(i){
     new MutationObserver(function(){
       if(vis(i)&&!on[i]){on[i]=true;try{history.pushState({ov:i},'')}catch(e){}}
-      else if(!vis(i)&&on[i]){on[i]=false;if(popClosing===i)return;skip++;try{history.back()}catch(e){skip--}}
+      else if(!vis(i)&&on[i]){on[i]=false;if(popClosing===i)return;skip++;setTimeout(function(){try{history.back()}catch(e){skip--}},0)}
     }).observe($(i),{attributes:true,attributeFilter:['hidden']});
   });
   var dlgOn=false,mnuOn=false;
   new MutationObserver(function(){
     var d=!!document.getElementById('dlgBg');
     if(d&&!dlgOn){dlgOn=true;try{history.pushState({ov:'dlgBg'},'')}catch(e){}}
-    else if(!d&&dlgOn){dlgOn=false;if(popClosing==='dlgBg')return;skip++;try{history.back()}catch(e){skip--}}
+    else if(!d&&dlgOn){dlgOn=false;if(popClosing==='dlgBg')return;skip++;setTimeout(function(){try{history.back()}catch(e){skip--}},0)}
     var m=!!document.querySelector('.inc-menu');
     if(m&&!mnuOn){mnuOn=true;try{history.pushState({ov:'incMenu'},'')}catch(e){}}
-    else if(!m&&mnuOn){mnuOn=false;if(popClosing==='incMenu')return;skip++;try{history.back()}catch(e){skip--}}
+    else if(!m&&mnuOn){mnuOn=false;if(popClosing==='incMenu')return;skip++;setTimeout(function(){try{history.back()}catch(e){skip--}},0)}
   }).observe(document.body,{childList:true});
   window.addEventListener('popstate',function(e){
     if(skip>0){skip--;return;}
