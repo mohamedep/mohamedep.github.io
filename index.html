@@ -1039,6 +1039,70 @@ function renderInv0(l){
 function secsLoad(){if(!rtok())return;rapi('/api/sections').then(function(r){return r.ok?r.json():[];}).then(function(a){window._secs=a;renderSecList();window._rs='';if(state.tab==='req'&&window._rl)renderReqs(window._rl);}).catch(function(){});}
 function secsSave(){rapi('/api/sections',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({sections:window._secs||[]})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(a){window._secs=a;renderSecList();window._rs='';if(state.tab==='req'&&window._rl)renderReqs(window._rl);}).catch(function(){secsLoad();});}
 function renderSecList(){var l=document.getElementById('secList');if(!l)return;l.innerHTML='';(window._secs||[]).forEach(function(sc,i){var d=document.createElement('div');d.className='sec-rw';var nm=document.createElement('span');nm.className='nm';nm.textContent=sc.name;var rn=document.createElement('button');rn.textContent='تعديل';var dl=document.createElement('button');dl.textContent='حذف';rn.onclick=function(){var v=prompt('اسم القسم',sc.name);v=(v||'').trim();if(!v||v===sc.name)return;window._secs[i].name=v;secsSave();};dl.onclick=function(){askC('تمسح القسم ده؟ الطلبات اللي فيه هتفضل موجودة','مسح',function(){window._secs.splice(i,1);secsSave();});};d.appendChild(nm);d.appendChild(rn);d.appendChild(dl);l.appendChild(d);});}
+function rqEdit(r){
+  dlgReqEdit(r,function(v){
+    if(!r.code){pst('مقدرناش نعدّل');return;}
+    rapi('/api/ask/'+r.code+'/edit/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(v)}).then(function(x){if(!x.ok)throw 0;renderReqs((window._rl||[]).map(function(q){return q.id===r.id?Object.assign({},q,{text:v.text,qty:v.qty||undefined,budget:v.budget?Number(v.budget):undefined}):q;}));}).catch(function(){pst('مقدرناش نعدّل، جرّب تاني');loadReq();});
+  });
+}
+function rqMove(r){
+  var cur=r.sec||'';
+  var opts=(window._secs||[]).map(function(s){return s.name;}).filter(function(n){return n!==cur;});
+  opts.push('');
+  dlgPick('تعديل التصنيف','«'+String(r.text||'رسالة صوتية').slice(0,40)+'»',opts.map(function(n){return [n||'بدون قسم',n];}),function(target){
+    if(!r.code){pst('مقدرناش نغيّر التصنيف');return;}
+    rapi('/api/ask/'+r.code+'/edit/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sec:target})}).then(function(x){if(!x.ok)throw 0;renderReqs((window._rl||[]).map(function(q){return q.id===r.id?Object.assign({},q,{sec:target||undefined}):q;}));}).catch(function(){pst('مقدرناش نغيّر التصنيف، جرّب تاني');loadReq();});
+  });
+}
+function rqDel(r){
+  askC('تمسح الطلب؟','مسح',function(){
+    renderReqs((window._rl||[]).filter(function(x){return x.id!==r.id;}));
+    rapi('/api/request/'+r.id,{method:'DELETE'}).then(function(){loadReq();}).catch(function(){window._rs='';loadReq();});
+  });
+}
+function dlgReqEdit(r,onOk){
+  var old=document.getElementById('dlgBg');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='dlgBg';bg.dir='rtl';
+  var bx=document.createElement('div');bx.id='dlgBox';bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');
+  var f=document.createElement('div');f.className='lk-f';
+  var h=document.createElement('h3');h.textContent='تعديل الطلب';f.appendChild(h);
+  var l1=document.createElement('label');l1.textContent='الطلب';f.appendChild(l1);
+  var ti=document.createElement('input');ti.type='text';ti.maxLength=500;ti.value=r.text||'';if(r.audio)ti.placeholder='(رسالة صوتية)';f.appendChild(ti);
+  var l2=document.createElement('label');l2.textContent='الكمية';f.appendChild(l2);
+  var qi=document.createElement('input');qi.type='text';qi.maxLength=30;qi.value=r.qty||'';qi.placeholder='مثلاً: 2 كيلو';f.appendChild(qi);
+  var l3=document.createElement('label');l3.textContent='بكام';f.appendChild(l3);
+  var bi=document.createElement('input');bi.type='text';bi.inputMode='decimal';bi.maxLength=10;bi.value=r.budget?String(r.budget):'';f.appendChild(bi);
+  var bs=document.createElement('div');bs.id='dlgBtns';
+  var ok=document.createElement('button');ok.type='button';ok.className='ok';ok.textContent='حفظ';
+  var cn=document.createElement('button');cn.type='button';cn.textContent='إلغاء';
+  function close(){bg.remove();document.removeEventListener('keydown',kd);}
+  function kd(e){if(e.key==='Escape')close();}
+  ok.onclick=function(){var t=ti.value.trim();if(!t&&!r.audio){pst('اكتب الطلب الأول');return;}close();onOk({text:t,qty:qi.value.trim(),budget:bi.value.trim()});};
+  cn.onclick=close;
+  bs.appendChild(ok);bs.appendChild(cn);bx.appendChild(f);bx.appendChild(bs);bg.appendChild(bx);
+  bg.addEventListener('click',function(e){if(e.target===bg)close();});
+  document.addEventListener('keydown',kd);document.body.appendChild(bg);setTimeout(function(){ti.focus();},60);
+}
+function dlgPick(heading,sub,opts,onPick){
+  var old=document.getElementById('dlgBg');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='dlgBg';bg.dir='rtl';
+  var bx=document.createElement('div');bx.id='dlgBox';bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');
+  var f=document.createElement('div');f.className='lk-f';
+  var h=document.createElement('h3');h.textContent=heading;f.appendChild(h);
+  var m=document.createElement('div');m.id='dlgMsg';m.style.marginBottom='4px';m.textContent=sub;f.appendChild(m);
+  opts.forEach(function(o){
+    var b=document.createElement('button');b.type='button';b.textContent=o[0];
+    b.style.cssText='display:block;width:100%;margin:2px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-align:center';
+    b.onclick=function(){close();onPick(o[1]);};f.appendChild(b);
+  });
+  var bs=document.createElement('div');bs.id='dlgBtns';
+  var cn=document.createElement('button');cn.type='button';cn.textContent='إلغاء';cn.onclick=close;
+  bs.appendChild(cn);bx.appendChild(f);bx.appendChild(bs);bg.appendChild(bx);
+  function close(){bg.remove();document.removeEventListener('keydown',kd);}
+  function kd(e){if(e.key==='Escape')close();}
+  bg.addEventListener('click',function(e){if(e.target===bg)close();});
+  document.addEventListener('keydown',kd);document.body.appendChild(bg);
+}
 function renderReqs(l){
   var _ae=document.activeElement;if(_ae&&_ae.classList&&_ae.classList.contains('rq-p'))return;
   window._rl=l;setBadge(l.filter(function(x){return !x.done;}).length);if(state.tab==='req'){try{localStorage.setItem('masarifi.seen',rsig(l));}catch(e){}setDot(false);}var sg=JSON.stringify(l);if(sg===window._rs)return;window._rs=sg;
@@ -1055,14 +1119,13 @@ function renderReqs(l){
     var ck=document.createElement('input');ck.type='checkbox';ck.checked=!!r.done;ck.style.cssText='width:26px;height:26px;margin-top:2px;flex:none;accent-color:#2e9e5b';ck.setAttribute('aria-label','اتجاب');
     ck.onchange=function(){var nv=ck.checked;if(nv)window._fp=r.id;renderReqs((window._rl||[]).map(function(x){return x.id===r.id?Object.assign({},x,{done:nv}):x;}));rapi('/api/request/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:nv})}).then(function(x){if(!x.ok)throw 0;}).catch(function(){window._rs='';loadReq();});};
     var body=document.createElement('div');body.style.cssText='flex:1;min-width:0';
-    top.appendChild(ck);top.appendChild(body);c.appendChild(top);
+    var rmn=document.createElement('button');rmn.className='mini-btn';rmn.textContent='⋮';rmn.title='خيارات';rmn.setAttribute('aria-label','خيارات');rmn.style.cssText='font-size:22px;line-height:1;flex:none;padding:4px 10px;margin-inline-end:-6px';
+    rmn.onclick=function(ev){ev.stopPropagation();openRowMenu(rmn,[['تعديل',function(){rqEdit(r);}],['تعديل التصنيف',function(){rqMove(r);}],['مسح',function(){rqDel(r);},true]]);};
+    top.appendChild(ck);top.appendChild(body);top.appendChild(rmn);c.appendChild(top);
     body.appendChild(h);
     if(r.text){var t=document.createElement('div');t.style.cssText='font-size:16px;line-height:1.7'+(r.done?';text-decoration:line-through':'');t.textContent=r.text;body.appendChild(t);}
     if(r.audio){var a=document.createElement('button');a.className='icon-btn';a.style.cssText='width:auto;padding:0 14px;font-size:14px';a.textContent='▶ شغّل الصوت';
       a.onclick=function(){a.textContent='...';rapi('/api/audio/'+r.id).then(function(x){return x.blob();}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();a.textContent='▶ شغّل تاني';}).catch(function(){a.textContent='الصوت مش متاح';});};body.appendChild(a);}
-    var row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:10px';
-    var dl=document.createElement('button');dl.className='icon-btn';dl.style.cssText='width:auto;padding:0 12px;font-size:13px;color:var(--red)';dl.textContent='امسح';
-    dl.onclick=function(){askC('تمسح الطلب؟','مسح',function(){renderReqs((window._rl||[]).filter(function(x){return x.id!==r.id;}));rapi('/api/request/'+r.id,{method:'DELETE'}).then(function(){loadReq();}).catch(function(){window._rs='';loadReq();});});};
     var pw=null;
     if(r.done||r.qty||r.budget){pw=document.createElement('div');pw.style.cssText='display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:14px;font-weight:700';
       function chip(t){var e=document.createElement('span');e.textContent=t;e.style.cssText='background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:700';pw.appendChild(e);}
@@ -1076,7 +1139,7 @@ function renderReqs(l){
     if(pw)body.appendChild(pw);
     if(r.done){
       if(window._fp===r.id){window._fp=null;setTimeout(function(){pi.focus();},50);}}
-    row.appendChild(dl);c.appendChild(row);return c;
+    return c;
   }
   var hasSec=false;l.forEach(function(r){if(r.sec)hasSec=true;});
   if(!hasSec){
@@ -1696,7 +1759,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'الكمية: ':'Quantity: ','بكام: ':'Price: ','💰 دفعت:':'💰 Paid:','السعر':'Price','المايك مقفول. افتح إعدادات الأندرويد > التطبيقات > التطبيق > الأذونات > المايك، واختار «أثناء استخدام التطبيق»':'The mic is blocked. Open Android Settings > Apps > this app > Permissions > Microphone and choose “While using the app”','لما يظهر طلب الإذن اختار «أثناء استخدام التطبيق» (While using the app) عشان يفضل شغّال':'When the permission prompt appears, choose “While using the app” so it stays on','السماح بالمايك والإشعارات':'Allow microphone and notifications','الأذونات':'Permissions','خلّينا نجهّز التطبيق 👋':'Let us set up the app 👋','محتاجين إذنين بس، وتقدر تغيّرهم في أي وقت':'Just two permissions, you can change them anytime','المايك':'Microphone','عشان تسجّل مصروفك بصوتك بدل ما تكتب':'To log your spending by voice instead of typing','الإشعارات':'Notifications','عشان توصلك التذكيرات وطلبات مراتك في لحظتها':'So reminders and your wife\'s requests reach you right away','اسمح':'Allow','بعدين':'Later','في إذن اترفض. فعّله من إعدادات الأندرويد للتطبيق':'A permission was denied. Enable it from the Android app settings','تمام':'OK','المدخرات':'Savings','تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'تعديل الطلب':'Edit request','الكمية':'Quantity','بكام':'Price','تعديل التصنيف':'Change category','بدون قسم':'No section','الكمية: ':'Quantity: ','بكام: ':'Price: ','💰 دفعت:':'💰 Paid:','السعر':'Price','المايك مقفول. افتح إعدادات الأندرويد > التطبيقات > التطبيق > الأذونات > المايك، واختار «أثناء استخدام التطبيق»':'The mic is blocked. Open Android Settings > Apps > this app > Permissions > Microphone and choose “While using the app”','لما يظهر طلب الإذن اختار «أثناء استخدام التطبيق» (While using the app) عشان يفضل شغّال':'When the permission prompt appears, choose “While using the app” so it stays on','السماح بالمايك والإشعارات':'Allow microphone and notifications','الأذونات':'Permissions','خلّينا نجهّز التطبيق 👋':'Let us set up the app 👋','محتاجين إذنين بس، وتقدر تغيّرهم في أي وقت':'Just two permissions, you can change them anytime','المايك':'Microphone','عشان تسجّل مصروفك بصوتك بدل ما تكتب':'To log your spending by voice instead of typing','الإشعارات':'Notifications','عشان توصلك التذكيرات وطلبات مراتك في لحظتها':'So reminders and your wife\'s requests reach you right away','اسمح':'Allow','بعدين':'Later','في إذن اترفض. فعّله من إعدادات الأندرويد للتطبيق':'A permission was denied. Enable it from the Android app settings','تمام':'OK','المدخرات':'Savings','تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
