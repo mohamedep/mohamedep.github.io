@@ -23,14 +23,32 @@ audio{width:100%;margin-top:10px}
 .lt{font-weight:700;margin:12px 4px 6px;font-size:14px}.em2{color:#78716c;text-align:center;padding:16px}.or{text-align:center;color:#78716c;margin:6px 0}
 .it .mn{position:relative;flex:none}
 .it .mb{background:transparent;font-size:20px;line-height:1;padding:2px 8px;color:#78716c}
-.im{position:absolute;top:26px;left:0;background:#fff;border:1px solid #e7e2dc;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);z-index:6;min-width:130px}
-.im button{display:block;width:100%;background:none;text-align:right;padding:11px 14px;font-size:15px;color:#1c1917}
+.im{display:flex;gap:8px;margin-top:10px}
+.im[hidden]{display:none}
+.im button{flex:1;padding:9px 10px;font-size:14px;border:1px solid #e7e2dc;border-radius:10px;background:#f5f4f2;color:#1c1917}
+.im button.dl{color:#b91c1c;background:#fdeaea;border-color:#f3d2d2}
 .it .qb{font-size:13px;color:#57534e;margin-top:3px}
 .it .ef input{width:100%;border:1px solid #e7e2dc;border-radius:10px;padding:9px;font:inherit;font-size:15px;background:#faf8f5;margin-top:6px;box-sizing:border-box}
 .it .ef select{width:100%;border:1px solid #e7e2dc;border-radius:10px;padding:9px;font:inherit;font-size:15px;background:#faf8f5;margin-top:6px;color:#1c1917}
 .it .ef .rw{display:flex;gap:8px}.it .ef .rw input{flex:1;min-width:0}
 .it .eb{margin-top:8px;display:flex;gap:8px}.it .eb button{flex:1;padding:9px;font-size:14px}
 .sv{background:#0f766e;color:#fff}.cn{background:#f5f4f2;color:#44403c}
+.sf{display:flex;align-items:center;gap:8px;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:4px 6px;background:#faf8f5;min-height:46px;cursor:pointer}
+.sf .sf-t{flex:1;font-size:16px;color:#1c1917;padding:8px 6px;font-weight:400}
+.sf .sf-c{color:#78716c;font-size:13px;flex:none}
+.sf-a{flex:none;width:36px;height:36px;border-radius:10px;background:#e0f2f0;color:#0f766e;font-size:22px;font-weight:700;line-height:1;padding:0}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:30;display:flex;align-items:flex-end}
+.sheet{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:8px 0 20px;max-height:62vh;overflow:auto;animation:sup .18s ease-out}
+@keyframes sup{from{transform:translateY(40px);opacity:.5}}
+.sheet .sh-t{font-weight:700;font-size:14px;color:#78716c;padding:10px 18px 6px}
+.sheet button.sh-r{display:flex;width:100%;background:none;text-align:right;padding:15px 18px;font-size:16px;color:#1c1917;border-top:1px solid #f0ede9;align-items:center;border-radius:0;font-weight:400}
+.sheet button.sh-r .sp{flex:1}
+.sheet button.sh-r .ck{color:#0f766e;font-weight:700}
+.dlg-c{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:31;display:flex;align-items:center;justify-content:center;padding:24px}
+.dlg-b{background:#fff;border-radius:16px;padding:18px;width:100%;max-width:340px}
+.dlg-b h3{margin:0 0 10px;font-size:17px}
+.dlg-b input{width:100%;border:1px solid #e7e2dc;border-radius:12px;padding:11px;font:inherit;font-size:16px;background:#faf8f5;box-sizing:border-box}
+.dlg-b .db-b{display:flex;gap:8px;margin-top:12px}.dlg-b .db-b button{flex:1;padding:11px;font-size:15px}
 #kb{position:absolute;top:10px;left:10px;background:transparent;font-size:26px;line-height:1;padding:4px 12px;color:#1c1917}
 #km{position:absolute;top:48px;left:10px;background:#fff;border:1px solid #e7e2dc;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);z-index:5;min-width:210px}
 #km button{display:block;width:100%;background:none;text-align:right;padding:13px 16px;font-size:15px;color:#1c1917}
@@ -42,7 +60,7 @@ audio{width:100%;margin-top:10px}
 <div id="kh" hidden></div>
 <h1 id="h">طلب جديد</h1><p class="s" id="s">اكتب اللي محتاجه أو سجّل رسالة صوتية (لحد دقيقة).</p>
 <div id="box" hidden>
- <div class="c" style="display:flex;gap:10px;flex-wrap:wrap"><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">الكمية (اختياري)<input id="qy" type="text" maxlength="30" placeholder="مثلاً: 2 كيلو" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">بكام (اختياري)<input id="bd" type="text" inputmode="decimal" maxlength="10" placeholder="جنيه" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label><label id="scw" hidden style="flex:1 1 100%;font-size:13px;color:#7a7167;font-weight:700">الأقسام (اختياري)<select id="sc" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5;color:#1c1917"></select></label></div>
+ <div class="c" style="display:flex;gap:10px;flex-wrap:wrap"><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">الكمية (اختياري)<input id="qy" type="text" maxlength="30" placeholder="مثلاً: 2 كيلو" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label><label style="flex:1;font-size:13px;color:#7a7167;font-weight:700">بكام (اختياري)<input id="bd" type="text" inputmode="decimal" maxlength="10" placeholder="جنيه" style="width:100%;margin-top:4px;border:1px solid #e7e2dc;border-radius:12px;padding:10px;font:inherit;font-size:16px;background:#faf8f5"></label><div id="scw" style="flex:1 1 100%;font-size:13px;color:#7a7167;font-weight:700">الأقسام (اختياري)<div id="scMount"></div></div></div>
  <div class="c"><textarea id="t" maxlength="500" placeholder="اكتب طلبك هنا..."></textarea><button class="p" id="st">ابعت</button></div>
  <div class="or">أو</div>
  <div class="c"><button class="r" id="rec">🎙️ اضغط وسجّل</button><div class="s" style="margin:8px 0 0;text-align:center;font-size:12.5px">قول مثلاً: «قلقاس، الكمية 2 كيلو، بكام 40» وهيتكتب في الخانات</div><div id="tm" class="s" style="margin:8px 0 0;text-align:center"></div><audio id="au" controls hidden></audio><button class="p" id="sa" hidden>ابعت الصوت</button></div>
@@ -70,7 +88,7 @@ function msg(t,bad){var m=$('m');m.textContent=t;m.className='m'+(bad?' e':'')}
 fetch(API+'/api/ask/'+encodeURIComponent(code)).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){
  $('h').textContent='أهلاً '+d.name+' 👋';$('box').hidden=false;loadList();startPoll()}).catch(function(){$('h').textContent='اللينك ده مش شغال';$('s').textContent='اطلب لينك جديد.'});
 $('st').onclick=function(){var v=$('t').value.trim();if(!v)return;$('st').disabled=true;
- fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v,qty:$('qy').value.trim(),budget:bnum(),sec:$('sc').value})}).then(function(r){if(!r.ok)throw 0;$('t').value='';$('qy').value='';$('bd').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
+ fetch(API+'/api/ask/'+code,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:v,qty:$('qy').value.trim(),budget:bnum(),sec:scF.getV()})}).then(function(r){if(!r.ok)throw 0;$('t').value='';$('qy').value='';$('bd').value='';msg('اتبعت ✅');loadList();$('st').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('st').disabled=false})};
 var mr,chunks=[],blob=null,tick,sec=0,stream;
 function stop(){if(mr&&mr.state==='recording')mr.stop();clearInterval(tick)}
 var SRc=window.SpeechRecognition||window.webkitSpeechRecognition,useSR=!!SRc,sr=null;
@@ -147,12 +165,54 @@ $('rec').onclick=function(){
   tick=setInterval(function(){sec++;$('tm').textContent=sec+' / 60 ث';if(sec>=60)stop()},1000)
  }).catch(function(){msg('لازم تسمح بالميكروفون',1)})};
 $('sa').onclick=function(){if(!blob)return;$('sa').disabled=true;
- fetch(API+'/api/ask/'+code+'?q='+encodeURIComponent($('qy').value.trim())+'&b='+bnum()+'&s='+encodeURIComponent($('sc').value),{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;$('qy').value='';$('bd').value='';msg('الصوت اتبعت ✅');loadList();$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
+ fetch(API+'/api/ask/'+code+'?q='+encodeURIComponent($('qy').value.trim())+'&b='+bnum()+'&s='+encodeURIComponent(scF.getV()),{method:'POST',headers:{'content-type':blob.type.split(';')[0]},body:blob}).then(function(r){if(!r.ok)throw 0;$('qy').value='';$('bd').value='';msg('الصوت اتبعت ✅');loadList();$('au').hidden=true;$('sa').hidden=true;blob=null;$('tm').textContent='';$('sa').disabled=false}).catch(function(){msg('معرفناش نبعت، جرّب تاني',1);$('sa').disabled=false})};
 
 var sig='',cur=[],lv='';
 var secs=[];
-function fillSel(sel,v){sel.innerHTML='';var o0=document.createElement('option');o0.value='';o0.textContent='بدون قسم';sel.appendChild(o0);secs.forEach(function(x){var o=document.createElement('option');o.value=x.name;o.textContent=x.name;sel.appendChild(o)});sel.value=v||'';}
-function loadSecs(){fetch(API+'/api/ask/'+code+'/sections').then(function(r){return r.ok?r.json():[]}).then(function(l){var ch=JSON.stringify(l)!==JSON.stringify(secs);secs=l;fillSel($('sc'),$('sc').value);$('scw').hidden=!l.length}).catch(function(){})}
+function loadSecs(){fetch(API+'/api/ask/'+code+'/sections').then(function(r){return r.ok?r.json():[]}).then(function(l){secs=l}).catch(function(){})}
+function openSheet(pick,cur){
+ var bg=document.createElement('div');bg.className='sheet-bg';
+ var sh=document.createElement('div');sh.className='sheet';
+ var tt=document.createElement('div');tt.className='sh-t';tt.textContent='اختار القسم';sh.appendChild(tt);
+ function row(name,val){var b=document.createElement('button');b.type='button';b.className='sh-r';var sp=document.createElement('span');sp.className='sp';sp.textContent=name;b.appendChild(sp);if((cur||'')===val){var c=document.createElement('span');c.className='ck';c.textContent='✓';b.appendChild(c)}b.onclick=function(){pick(val);bg.remove()};sh.appendChild(b)}
+ secs.forEach(function(x){row(x.name,x.name)});
+ row('بدون قسم','');
+ bg.appendChild(sh);document.body.appendChild(bg);
+ bg.onclick=function(e){if(e.target===bg)bg.remove()};
+}
+function openAdd(cb){
+ var bg=document.createElement('div');bg.className='dlg-c';
+ var bx=document.createElement('div');bx.className='dlg-b';
+ var h=document.createElement('h3');h.textContent='قسم جديد';bx.appendChild(h);
+ var inp=document.createElement('input');inp.type='text';inp.maxLength=40;inp.placeholder='اسم القسم (زي: قسم المنظفات)';bx.appendChild(inp);
+ var rw=document.createElement('div');rw.className='db-b';
+ var ok=document.createElement('button');ok.type='button';ok.className='sv';ok.textContent='حفظ';
+ var cn=document.createElement('button');cn.type='button';cn.className='cn';cn.textContent='إلغاء';
+ rw.appendChild(ok);rw.appendChild(cn);bx.appendChild(rw);bg.appendChild(bx);document.body.appendChild(bg);
+ cn.onclick=function(){bg.remove()};
+ bg.onclick=function(e){if(e.target===bg)bg.remove()};
+ function go(){var v=(inp.value||'').trim();if(!v)return;ok.disabled=true;
+  fetch(API+'/api/ask/'+code+'/sections',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:v})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(l){secs=l;bg.remove();cb(v)}).catch(function(){msg('معرفناش نحفظ القسم، جرّبي تاني',1);ok.disabled=false})}
+ ok.onclick=go;
+ inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();go()}};
+ setTimeout(function(){inp.focus()},60);
+}
+function secField(initV){
+ var w=document.createElement('div');w.className='sf';
+ var t=document.createElement('span');t.className='sf-t';
+ var ch=document.createElement('span');ch.className='sf-c';ch.textContent='▾';
+ var pl=document.createElement('button');pl.type='button';pl.className='sf-a';pl.textContent='＋';pl.title='قسم جديد';
+ var V=initV||'';
+ function paint(){t.textContent=V||'بدون قسم'}
+ paint();
+ w.appendChild(t);w.appendChild(ch);w.appendChild(pl);
+ w.onclick=function(){openSheet(function(v){V=v;paint()},V)};
+ pl.onclick=function(ev){ev.stopPropagation();openAdd(function(nm){V=nm;paint()})};
+ w.getV=function(){return V};
+ w.setV=function(v){V=v||'';paint()};
+ return w;
+}
+var scF=secField('');$('scMount').appendChild(scF);
 function startPoll(){setInterval(poll,2000);document.addEventListener('visibilitychange',function(){if(!document.hidden)loadList()});window.addEventListener('focus',loadList)}
 function bnum(){var v=parseFloat(String($('bd').value||'').replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(',','.'));return isFinite(v)&&v>0?v:''}
 function poll(){if(document.hidden)return;fetch(API+'/api/ask/'+code+'/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==lv){lv=d.v;loadList()}}).catch(function(){})}
@@ -175,8 +235,8 @@ function renderList(l){var b=$('ls');b.innerHTML='';
   var mb=document.createElement('button');mb.className='mb';mb.textContent='⋮';mb.title='خيارات';
   var im=document.createElement('div');im.className='im';im.hidden=true;
   var ed=document.createElement('button');ed.textContent='تعديل';
-  var dl=document.createElement('button');dl.textContent='حذف';
-  im.appendChild(ed);im.appendChild(dl);mn.appendChild(mb);mn.appendChild(im);
+  var dl=document.createElement('button');dl.textContent='حذف';dl.className='dl';
+  im.appendChild(ed);im.appendChild(dl);mn.appendChild(mb);bd.appendChild(im);
   mb.onclick=function(ev){ev.stopPropagation();var w=im.hidden;document.querySelectorAll('.im').forEach(function(x){x.hidden=true});im.hidden=!w};
   ed.onclick=function(){im.hidden=true;startEdit(r,bd)};
   dl.onclick=function(){im.hidden=true;if(!confirm('تحذفي الطلب ده؟'))return;fetch(API+'/api/ask/'+code+'/del/'+r.id,{method:'POST'}).then(function(x){if(!x.ok)throw 0;cur=cur.filter(function(q){return q.id!==r.id});sig=JSON.stringify(cur);renderList(cur)}).catch(function(){msg('معرفناش نحذف، جرّبي تاني',1)})};
@@ -211,7 +271,7 @@ function startEdit(r,bd){bd.innerHTML='';
  var qi=document.createElement('input');qi.type='text';qi.maxLength=30;qi.value=r.qty||'';qi.placeholder='الكمية';
  var bi=document.createElement('input');bi.type='text';bi.inputMode='decimal';bi.maxLength=10;bi.value=r.budget||'';bi.placeholder='بكام';
  rw.appendChild(qi);rw.appendChild(bi);f.appendChild(rw);
- var se=document.createElement('select');fillSel(se,r.sec||'');if(secs.length)f.appendChild(se);
+ var se=secField(r.sec||'');se.style.marginTop='6px';f.appendChild(se);
  var eb=document.createElement('div');eb.className='eb';
  var sv=document.createElement('button');sv.className='sv';sv.textContent='حفظ';
  var cn=document.createElement('button');cn.className='cn';cn.textContent='إلغاء';
@@ -219,7 +279,7 @@ function startEdit(r,bd){bd.innerHTML='';
  cn.onclick=function(){renderList(cur)};
  sv.onclick=function(){sv.disabled=true;
   var bv=parseFloat(String(bi.value||'').replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(',','.'));
-  var body={text:ti.value.trim(),qty:qi.value.trim(),budget:isFinite(bv)&&bv>0?bv:'',sec:se.value};
+  var body={text:ti.value.trim(),qty:qi.value.trim(),budget:isFinite(bv)&&bv>0?bv:'',sec:se.getV()};
   if(!body.text&&!r.audio){msg('اكتبي الطلب الأول',1);sv.disabled=false;return}
   fetch(API+'/api/ask/'+code+'/edit/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(x){if(!x.ok)throw 0;sig='';loadList()}).catch(function(){msg('معرفناش نحفظ، جرّبي تاني',1);sv.disabled=false})};
 }
