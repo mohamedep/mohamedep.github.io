@@ -233,6 +233,12 @@
   .cs-add{display:block; width:100%; text-align:start; border:none; border-top:1px solid var(--line); background:transparent; color:var(--accent);
     font-family:inherit; font-size:15px; font-weight:700; padding:14px 16px; cursor:pointer}
   .cs-addsub{border-top:none; padding:8px 28px 12px; font-size:14px}
+  .ce-namerow{display:flex; align-items:center; gap:10px}
+  .ce-namerow input{flex:1}
+  #ceIcoBtn{width:52px; height:52px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:24px; flex:none; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(15,118,110,.35); padding:0; font-family:inherit}
+  .ic-grid{display:grid; grid-template-columns:repeat(6,1fr); gap:8px; max-height:280px; overflow:auto; margin:6px 0}
+  .ic-grid button{aspect-ratio:1; border:1px solid var(--line); border-radius:12px; background:var(--card); font-size:22px; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0}
+  .ic-grid button.on{background:var(--accent-soft); border-color:var(--accent)}
   .ce-trow,.ce-prow{display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px solid var(--line); padding:10px 0; font-size:15px; font-weight:700; color:var(--ink)}
   .ce-trow[hidden],.ce-prow[hidden]{display:none}
   .ce-sw{width:48px; height:28px; border-radius:14px; border:none; background:var(--line); position:relative; cursor:pointer; flex:none; padding:0; transition:background .15s}
@@ -545,8 +551,8 @@
         <h3 id="ceTitle"></h3>
         <div class="ce-trow" id="ceToggleRow" hidden><span>إضافة قسم رئيسي</span><button type="button" id="ceToggle" class="ce-sw" aria-pressed="true"><span></span></button></div>
         <div class="ce-prow" id="ceParentRow" hidden><span>القسم الرئيسي</span><button type="button" id="ceParent"><span class="cs-ico" id="ceParentIco">📁</span><span id="ceParentName">اختار</span></button></div>
-        <input id="ceName" type="text" placeholder="الاسم" autocomplete="off">
-        <input id="ceIco" type="text" placeholder="أيقونة (إيموجي)" maxlength="4" autocomplete="off">
+        <div class="ce-namerow"><input id="ceName" type="text" placeholder="الاسم" autocomplete="off"><button type="button" id="ceIcoBtn" aria-label="الأيقونة">📁</button></div>
+        <input id="ceIco" type="text" maxlength="4" autocomplete="off" hidden>
         <div id="ceMsg" class="as-hint"></div>
         <div class="ce-btns"><button type="button" id="ceSave" class="ce-save">حفظ</button><button type="button" id="ceCancel">إلغاء</button><button type="button" id="ceDel" class="ce-del">مسح</button></div>
       </div>
@@ -1472,12 +1478,34 @@ function openCatEdit(c,sub){
   }
   $('ceTitle').textContent=(isNew?'إضافة ':'تعديل ')+(isSub?'فئة فرعية':'فئة رئيسية');
   var curIco=isSub?((SUBS[c].filter(function(x){return x[0]===sub;})[0]||[])[1]||'•'):(isNew?'📁':(CAT_ICO[c]||'📦'));
-  $('ceName').value=isSub?sub:c; $('ceIco').value=curIco;
+  $('ceName').value=isSub?sub:c; $('ceIco').value=curIco; $('ceIcoBtn').textContent=curIco;
   $('ceDel').hidden=isNew||(!isSub&&c==='أخرى');
   $('ceMsg').textContent='';
   $('catEdit').hidden=false;$('ceName').focus();
 }
 function closeCatEdit(){$('catEdit').hidden=true;ceMode=null;}
+var CE_ICONS=['🍽️','🍞','🥛','🥩','🧺','🧴','💡','🔧','📱','💊','🎁','🐾','⚽','🎵','✂️','🏠','🚿','🧸','🍼','☕','🍕','👕','💳','🏦','🚌','⛽','🧹','🛍️','🎬','🎓','✈️','🏧','📈','🛡️','📦','📁','💼','🔁','🩺','👨‍👩‍👧','🚗','🧾'];
+function dlgIcons(cur,onPick){
+  var old=document.getElementById('dlgBg');if(old)old.remove();
+  var bg=document.createElement('div');bg.id='dlgBg';bg.dir='rtl';
+  var bx=document.createElement('div');bx.id='dlgBox';bx.setAttribute('role','dialog');bx.setAttribute('aria-modal','true');
+  var f=document.createElement('div');f.className='lk-f';
+  var h=document.createElement('h3');h.textContent='اختار الأيقونة';f.appendChild(h);
+  var g=document.createElement('div');g.className='ic-grid';
+  CE_ICONS.forEach(function(em){
+    var b=document.createElement('button');b.type='button';b.textContent=em;if(em===cur)b.className='on';
+    b.onclick=function(){close();onPick(em);};g.appendChild(b);
+  });
+  f.appendChild(g);
+  var bs=document.createElement('div');bs.id='dlgBtns';
+  var cn=document.createElement('button');cn.type='button';cn.textContent='إلغاء';cn.onclick=close;
+  bs.appendChild(cn);bx.appendChild(f);bx.appendChild(bs);bg.appendChild(bx);
+  function close(){bg.remove();document.removeEventListener('keydown',kd);}
+  function kd(e){if(e.key==='Escape')close();}
+  bg.addEventListener('click',function(e){if(e.target===bg)close();});
+  document.addEventListener('keydown',kd);document.body.appendChild(bg);
+}
+$('ceIcoBtn').onclick=function(){dlgIcons($('ceIco').value,function(em){$('ceIco').value=em;$('ceIcoBtn').textContent=em;});};
 $('ceToggle').onclick=function(){
   var toMain=$('ceToggle').getAttribute('aria-pressed')!=='true';
   $('ceToggle').setAttribute('aria-pressed',toMain?'true':'false');
@@ -1804,7 +1832,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 (function(){
   var P;try{P=JSON.parse(localStorage.getItem('masarifi.prefs')||'{}');}catch(e){P={};}
   if(P.lang!=='en')return;
-  var EX={'تعديل الطلب':'Edit request','الكمية':'Quantity','بكام':'Price','تعديل التصنيف':'Change category','بدون قسم':'No section','الكمية: ':'Quantity: ','بكام: ':'Price: ','💰 دفعت:':'💰 Paid:','السعر':'Price','المايك مقفول. افتح إعدادات الأندرويد > التطبيقات > التطبيق > الأذونات > المايك، واختار «أثناء استخدام التطبيق»':'The mic is blocked. Open Android Settings > Apps > this app > Permissions > Microphone and choose “While using the app”','لما يظهر طلب الإذن اختار «أثناء استخدام التطبيق» (While using the app) عشان يفضل شغّال':'When the permission prompt appears, choose “While using the app” so it stays on','السماح بالمايك والإشعارات':'Allow microphone and notifications','الأذونات':'Permissions','خلّينا نجهّز التطبيق 👋':'Let us set up the app 👋','محتاجين إذنين بس، وتقدر تغيّرهم في أي وقت':'Just two permissions, you can change them anytime','المايك':'Microphone','عشان تسجّل مصروفك بصوتك بدل ما تكتب':'To log your spending by voice instead of typing','الإشعارات':'Notifications','عشان توصلك التذكيرات وطلبات مراتك في لحظتها':'So reminders and your wife\'s requests reach you right away','اسمح':'Allow','بعدين':'Later','في إذن اترفض. فعّله من إعدادات الأندرويد للتطبيق':'A permission was denied. Enable it from the Android app settings','تمام':'OK','المدخرات':'Savings','تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
+  var EX={'إضافة قسم رئيسي':'Add main category','القسم الرئيسي':'Main category','بدون فرعية':'No subcategory','اختار الأيقونة':'Choose icon','إضافة فئة فرعية':'Add subcategory','إضافة فئة رئيسية':'Add main category','تعديل الطلب':'Edit request','الكمية':'Quantity','بكام':'Price','تعديل التصنيف':'Change category','بدون قسم':'No section','الكمية: ':'Quantity: ','بكام: ':'Price: ','💰 دفعت:':'💰 Paid:','السعر':'Price','المايك مقفول. افتح إعدادات الأندرويد > التطبيقات > التطبيق > الأذونات > المايك، واختار «أثناء استخدام التطبيق»':'The mic is blocked. Open Android Settings > Apps > this app > Permissions > Microphone and choose “While using the app”','لما يظهر طلب الإذن اختار «أثناء استخدام التطبيق» (While using the app) عشان يفضل شغّال':'When the permission prompt appears, choose “While using the app” so it stays on','السماح بالمايك والإشعارات':'Allow microphone and notifications','الأذونات':'Permissions','خلّينا نجهّز التطبيق 👋':'Let us set up the app 👋','محتاجين إذنين بس، وتقدر تغيّرهم في أي وقت':'Just two permissions, you can change them anytime','المايك':'Microphone','عشان تسجّل مصروفك بصوتك بدل ما تكتب':'To log your spending by voice instead of typing','الإشعارات':'Notifications','عشان توصلك التذكيرات وطلبات مراتك في لحظتها':'So reminders and your wife\'s requests reach you right away','اسمح':'Allow','بعدين':'Later','في إذن اترفض. فعّله من إعدادات الأندرويد للتطبيق':'A permission was denied. Enable it from the Android app settings','تمام':'OK','المدخرات':'Savings','تعديل الهدف':'Edit goal','المطلوب':'Target','مش داخل في الإجمالي':'Not counted in the total','يتحسب في الإجمالي؟':'Counted in the total?','المعاملات':'Transactions','صرفتها فين؟ (اختياري)':'Where did you spend it? (optional)','مفيش سحب لسه':'No withdrawals yet','تمام':'OK','تعديل الدخل':'Edit income','تعديل القسط':'Edit instalment','تعديل الصندوق':'Edit box','المبلغ كل شهر':'Amount per month','المبلغ':'Amount','اللون':'Color','صورة الخلفية (اختياري)':'Background image (optional)','اختار صورة':'Pick an image','شيل الصورة':'Remove image','الصورة دي مش شغالة، جرب غيرها':'This image does not work, try another','مساحة الجهاز مش كفاية للصورة':'Not enough device storage for the image','خيارات':'Options','الصناديق':'Boxes','إجمالي الصناديق':'Total in boxes','ضيف صندوق':'Add a box','اسم الصندوق (زي: صندوق السفر)':'Box name (e.g. Travel fund)','كل شهر':'Per month','الرصيد:':'Balance:','بيتحط فيه كل شهر:':'Added every month:','صرفت من الصندوق كام؟':'Amount you took out','اسحب':'Take out','بيتخصم من صافي الشهر:':'Deducted from the month net:','منهم محجوز للصناديق:':'Set aside for boxes:','اعمل صناديق لفلوسك المحجوزة كل شهر (طوارئ، تطوير...).':'Make boxes for money you set aside each month (emergency, development...).','صندوق الطوارئ':'Emergency fund','صندوق التطوير':'Development fund','حد الشهر:':'Monthly limit:','كمّل من غير تسجيل':'Continue without signing in','أهلاً بيك 👋 سجّل دخولك الأول عشان بياناتك تتحفظ وتفتحها من أي جهاز.':'Welcome 👋 Sign in first so your data is saved and available on any device.','الإشعارات':'Notifications','🔔 تفعيل الإشعارات':'🔔 Enable notifications','التذكيرات':'Reminders','شغّال':'On','مقفول':'Off','التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)':'You get a "log what you spent" reminder at these times (your device time)','الإشعارات شغّالة ✅':'Notifications are on ✅','الإشعارات مش مدعومة على الجهاز ده':'Notifications are not supported on this device','الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد':'Permission denied. Enable notifications for the app in Android settings','معرفتش أفعّل الإشعارات، جرّب تاني':'Could not enable notifications, try again','الإشعارات مش متاحة دلوقتي':'Notifications are not available right now','فيم أنفقت؟':'Where did it go?','القائمة':'Menu','👤 الحساب':'👤 Account','⚙️ الإعدادات':'⚙️ Settings','رجوع':'Back','→':'←','الحساب':'Account','أنت مش مسجّل دخول':"You're not signed in",
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
