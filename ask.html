@@ -21,6 +21,15 @@ audio{width:100%;margin-top:10px}
 .it input{width:26px;height:26px;flex:none;accent-color:#15803d;margin-top:2px}.it.d{opacity:.55;border-right:4px solid #15803d}.it.d .tx{text-decoration:line-through}
 .it .bd{flex:1;min-width:0}.it .tm2{font-size:12px;color:#78716c;margin-bottom:4px}.it .tx{font-size:16px;line-height:1.7;word-break:break-word}.it .pl{background:#e0f2f0;color:#0f766e;padding:8px 14px;font-size:14px;margin-top:6px}
 .lt{font-weight:700;margin:12px 4px 6px;font-size:14px}.em2{color:#78716c;text-align:center;padding:16px}.or{text-align:center;color:#78716c;margin:6px 0}
+.it .mn{position:relative;flex:none}
+.it .mb{background:transparent;font-size:20px;line-height:1;padding:2px 8px;color:#78716c}
+.im{position:absolute;top:26px;left:0;background:#fff;border:1px solid #e7e2dc;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);z-index:6;min-width:130px}
+.im button{display:block;width:100%;background:none;text-align:right;padding:11px 14px;font-size:15px;color:#1c1917}
+.it .qb{font-size:13px;color:#57534e;margin-top:3px}
+.it .ef input{width:100%;border:1px solid #e7e2dc;border-radius:10px;padding:9px;font:inherit;font-size:15px;background:#faf8f5;margin-top:6px;box-sizing:border-box}
+.it .ef .rw{display:flex;gap:8px}.it .ef .rw input{flex:1;min-width:0}
+.it .eb{margin-top:8px;display:flex;gap:8px}.it .eb button{flex:1;padding:9px;font-size:14px}
+.sv{background:#0f766e;color:#fff}.cn{background:#f5f4f2;color:#44403c}
 #kb{position:absolute;top:10px;left:10px;background:transparent;font-size:26px;line-height:1;padding:4px 12px;color:#1c1917}
 #km{position:absolute;top:48px;left:10px;background:#fff;border:1px solid #e7e2dc;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.12);z-index:5;min-width:210px}
 #km button{display:block;width:100%;background:none;text-align:right;padding:13px 16px;font-size:15px;color:#1c1917}
@@ -153,10 +162,39 @@ function renderList(l){var b=$('ls');b.innerHTML='';
   if(r.done&&i===pend.length)hd('✅ اتجابت ('+fin.length+')');
   var c=document.createElement('div');c.className='it'+(r.done?' d':'');
   var ck=document.createElement('input');ck.type='checkbox';ck.checked=!!r.done;
-  ck.onchange=function(){var nv=ck.checked;cur=cur.map(function(x){return x.id===r.id?{id:x.id,at:x.at,done:nv,text:x.text,audio:x.audio}:x});sig=JSON.stringify(cur);renderList(cur);fetch(API+'/api/ask/'+code+'/done/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:nv})}).then(function(x){if(!x.ok)throw 0}).catch(function(){sig='';loadList()})};
+  ck.onchange=function(){var nv=ck.checked;cur=cur.map(function(x){return x.id===r.id?{id:x.id,at:x.at,done:nv,text:x.text,audio:x.audio,qty:x.qty,budget:x.budget}:x});sig=JSON.stringify(cur);renderList(cur);fetch(API+'/api/ask/'+code+'/done/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({done:nv})}).then(function(x){if(!x.ok)throw 0}).catch(function(){sig='';loadList()})};
   var bd=document.createElement('div');bd.className='bd';
   var tm=document.createElement('div');tm.className='tm2';tm.textContent=(r.done?'✅ ':'')+new Date(r.at).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});bd.appendChild(tm);
   if(r.text){var t=document.createElement('div');t.className='tx';t.textContent=r.text;bd.appendChild(t)}
+  if(r.qty||r.budget){var qd=document.createElement('div');qd.className='qb';qd.textContent=(r.qty?('الكمية: '+r.qty):'')+(r.qty&&r.budget?' • ':'')+(r.budget?('بكام: '+r.budget+' جنيه'):'');bd.appendChild(qd)}
   if(r.audio){var p=document.createElement('button');p.className='pl';p.textContent='▶ شغّل الصوت';p.onclick=function(){p.textContent='...';fetch(API+'/api/ask/'+code+'/audio/'+r.id).then(function(x){if(!x.ok)throw 0;return x.blob()}).then(function(bl){var au=new Audio(URL.createObjectURL(bl));au.play();p.textContent='▶ شغّل تاني'}).catch(function(){p.textContent='الصوت مش متاح'})};bd.appendChild(p)}
-  c.appendChild(ck);c.appendChild(bd);b.appendChild(c)})}
+  var mn=document.createElement('div');mn.className='mn';
+  var mb=document.createElement('button');mb.className='mb';mb.textContent='⋮';mb.title='خيارات';
+  var im=document.createElement('div');im.className='im';im.hidden=true;
+  var ed=document.createElement('button');ed.textContent='تعديل';
+  var dl=document.createElement('button');dl.textContent='حذف';
+  im.appendChild(ed);im.appendChild(dl);mn.appendChild(mb);mn.appendChild(im);
+  mb.onclick=function(ev){ev.stopPropagation();var w=im.hidden;document.querySelectorAll('.im').forEach(function(x){x.hidden=true});im.hidden=!w};
+  ed.onclick=function(){im.hidden=true;startEdit(r,bd)};
+  dl.onclick=function(){im.hidden=true;if(!confirm('تحذفي الطلب ده؟'))return;fetch(API+'/api/ask/'+code+'/del/'+r.id,{method:'POST'}).then(function(x){if(!x.ok)throw 0;cur=cur.filter(function(q){return q.id!==r.id});sig=JSON.stringify(cur);renderList(cur)}).catch(function(){msg('معرفناش نحذف، جرّبي تاني',1)})};
+  c.appendChild(ck);c.appendChild(bd);c.appendChild(mn);b.appendChild(c)})}
+document.addEventListener('click',function(){document.querySelectorAll('.im').forEach(function(x){x.hidden=true})});
+function startEdit(r,bd){bd.innerHTML='';
+ var f=document.createElement('div');f.className='ef';
+ var ti=document.createElement('input');ti.type='text';ti.maxLength=500;ti.value=r.text||'';ti.placeholder='الطلب';if(r.audio){ti.disabled=true;ti.placeholder='(رسالة صوتية)';}f.appendChild(ti);
+ var rw=document.createElement('div');rw.className='rw';
+ var qi=document.createElement('input');qi.type='text';qi.maxLength=30;qi.value=r.qty||'';qi.placeholder='الكمية';
+ var bi=document.createElement('input');bi.type='text';bi.inputMode='decimal';bi.maxLength=10;bi.value=r.budget||'';bi.placeholder='بكام';
+ rw.appendChild(qi);rw.appendChild(bi);f.appendChild(rw);
+ var eb=document.createElement('div');eb.className='eb';
+ var sv=document.createElement('button');sv.className='sv';sv.textContent='حفظ';
+ var cn=document.createElement('button');cn.className='cn';cn.textContent='إلغاء';
+ eb.appendChild(sv);eb.appendChild(cn);f.appendChild(eb);bd.appendChild(f);ti.focus();
+ cn.onclick=function(){renderList(cur)};
+ sv.onclick=function(){sv.disabled=true;
+  var bv=parseFloat(String(bi.value||'').replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(',','.'));
+  var body={text:ti.value.trim(),qty:qi.value.trim(),budget:isFinite(bv)&&bv>0?bv:''};
+  if(!body.text&&!r.audio){msg('اكتبي الطلب الأول',1);sv.disabled=false;return}
+  fetch(API+'/api/ask/'+code+'/edit/'+r.id,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}).then(function(x){if(!x.ok)throw 0;sig='';loadList()}).catch(function(){msg('معرفناش نحفظ، جرّبي تاني',1);sv.disabled=false})};
+}
 </script></body></html>
