@@ -226,6 +226,8 @@
   .cs-sub{padding:10px 16px 10px 16px; padding-inline-start:28px; font-size:15px; font-weight:700}
   .cs-ico{font-size:18px; width:38px; height:38px; flex:none; border-radius:50%; background:linear-gradient(145deg,var(--accent2),var(--accent)); color:#fff; display:inline-flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(15,118,110,.35)}
   .cs-sub .cs-ico{width:32px; height:32px; font-size:15px}
+  .cs-icobtn{border:none; background:transparent; padding:0; margin:0; cursor:pointer; display:flex; align-items:center; flex:none; font:inherit; color:inherit}
+  .cs-name{flex:1; min-width:0; text-align:start; border:none; background:transparent; padding:0; margin:0; cursor:pointer; font:inherit; color:inherit}
   .cs-ico svg.ic-svg{stroke-width:2.1}
   .cs-sel{color:var(--accent)} .cs-sel .cs-ico{color:#fff}
   .cs-subrow{border-top:none}
@@ -1428,21 +1430,21 @@ function renderSheet(q){
     if(q&&!subs.length&&c.indexOf(q)===-1)return;
     var open=q?true:!!csOpen[c];
     var wrap=document.createElement('div');wrap.className='cs-row';
-    var m=document.createElement('button');m.type='button';m.className='cs-main'+(asMain===c&&!asSub?' cs-sel':'');
-    m.innerHTML='<span class="cs-ico">'+icon(CAT_ICO[c]||'📦')+'</span><span></span>';m.lastChild.textContent=c;
-    m.onclick=function(){
+    var m=document.createElement('div');m.className='cs-main'+(asMain===c&&!asSub?' cs-sel':'');
+    var ib=document.createElement('button');ib.type='button';ib.className='cs-icobtn';
+    ib.title=all.length?(open?'اقفل الفرعية':'افتح الفرعية'):'اختار القسم';
+    ib.innerHTML='<span class="cs-ico">'+icon(CAT_ICO[c]||'📦')+'</span>';
+    ib.onclick=function(ev){ev.stopPropagation();
       if(all.length){csOpen[c]=!csOpen[c];renderSheet($('csSearch').value);return;}
       asCatManual=true;asSetCat(c,'');$('catSheet').hidden=true;
     };
+    var nb=document.createElement('button');nb.type='button';nb.className='cs-name';nb.textContent=c;
+    nb.onclick=function(){asCatManual=true;asSetCat(c,'');$('catSheet').hidden=true;};
+    m.appendChild(ib);m.appendChild(nb);
     wrap.appendChild(m);
     wrap.appendChild(pencil(function(){openCatEdit(c,null);}));
     L.appendChild(wrap);
     if(open){
-      var pr=document.createElement('div');pr.className='cs-row cs-subrow';
-      var pb=document.createElement('button');pb.type='button';pb.className='cs-sub'+(asMain===c&&!asSub?' cs-sel':'');
-      pb.innerHTML='<span class="cs-ico">'+icon(CAT_ICO[c]||'📦')+'</span><span></span>';pb.lastChild.textContent='بدون فرعية';
-      pb.onclick=function(){asCatManual=true;asSetCat(c,'');$('catSheet').hidden=true;};
-      pr.appendChild(pb);L.appendChild(pr);
       subs.forEach(function(x){
         var r=document.createElement('div');r.className='cs-row cs-subrow';
         var b=document.createElement('button');b.type='button';b.className='cs-sub'+(asMain===c&&asSub===x[0]?' cs-sel':'');
