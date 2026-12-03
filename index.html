@@ -337,6 +337,9 @@
   .panel .opts .sw{flex:none;width:46px;height:46px;min-width:0;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 2px var(--line);padding:0}
   .panel .opts .sw.on{box-shadow:0 0 0 3px var(--ink)}
   .panel .note{color:var(--muted);font-size:14px;line-height:1.8}
+  #secNm{flex:1;min-width:0;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font:inherit;font-size:15px}
+  .sec-rw{display:flex;gap:8px;align-items:center;margin-top:8px}.sec-rw .nm{flex:1;font-size:15px}
+  .sec-rw button{flex:none;min-width:64px;padding:9px 10px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-size:14px;cursor:pointer;font-family:inherit}
 </style>
 </head>
 <body>
@@ -354,6 +357,9 @@
   <div class="set-t">الأذونات</div><div class="opts"><button id="permBtn">🎙️ السماح بالمايك والإشعارات</button></div>
   <div class="set-t">التذكيرات</div><div class="opts" id="rmOn"><button data-v="1">شغّال</button><button data-v="0">مقفول</button></div>
   <div class="opts" id="rmTimes"></div><div class="entry-hint">التذكير بيوصلك "اكتب اللي صرفته" في الأوقات دي (بتوقيت جهازك)</div>
+  <div class="set-t">أقسام الطلبات</div><div class="entry-hint" style="margin:-4px 0 8px">الأقسام دي بتظهر لمراتك في صفحة الطلب تختار منها (زي: قسم الثلاجة، قسم البهارات)</div>
+  <div class="opts"><input id="secNm" type="text" maxlength="40" placeholder="اسم القسم الجديد"><button id="secAdd">ضيف</button></div>
+  <div id="secList"></div>
 </div></div>
 
 <main>
@@ -1005,6 +1011,7 @@ function loadReq(){
     return;
   }
   rapi('/api/invites').then(function(r){return r.json();}).then(function(l){setOwn(false);renderInv(l);}).catch(function(e){if(e&&e.status===401)reAuth();else reqNote('مفيش اتصال دلوقتي.');});
+  secsLoad();
   rapi('/api/requests').then(function(r){return r.json();}).then(function(l){reqNote(navigator.onLine?'':'أوفلاين');renderReqs(l);}).catch(function(e){if(e&&e.status===401)reAuth();else reqNote('مفيش اتصال دلوقتي.');});
 }
 window._invPend=[];window._invSrv=[];
@@ -1027,6 +1034,9 @@ function renderInv0(l){
     d.appendChild(n);d.appendChild(c);d.appendChild(x);b.appendChild(d);
   });
 }
+function secsLoad(){if(!rtok())return;rapi('/api/sections').then(function(r){return r.ok?r.json():[];}).then(function(a){window._secs=a;renderSecList();window._rs='';if(state.tab==='req'&&window._rl)renderReqs(window._rl);}).catch(function(){});}
+function secsSave(){rapi('/api/sections',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({sections:window._secs||[]})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(a){window._secs=a;renderSecList();window._rs='';if(state.tab==='req'&&window._rl)renderReqs(window._rl);}).catch(function(){secsLoad();});}
+function renderSecList(){var l=document.getElementById('secList');if(!l)return;l.innerHTML='';(window._secs||[]).forEach(function(sc,i){var d=document.createElement('div');d.className='sec-rw';var nm=document.createElement('span');nm.className='nm';nm.textContent=sc.name;var rn=document.createElement('button');rn.textContent='تعديل';var dl=document.createElement('button');dl.textContent='حذف';rn.onclick=function(){var v=prompt('اسم القسم',sc.name);v=(v||'').trim();if(!v||v===sc.name)return;window._secs[i].name=v;secsSave();};dl.onclick=function(){askC('تمسح القسم ده؟ الطلبات اللي فيه هتفضل موجودة','مسح',function(){window._secs.splice(i,1);secsSave();});};d.appendChild(nm);d.appendChild(rn);d.appendChild(dl);l.appendChild(d);});}
 function renderReqs(l){
   var _ae=document.activeElement;if(_ae&&_ae.classList&&_ae.classList.contains('rq-p'))return;
   window._rl=l;setBadge(l.filter(function(x){return !x.done;}).length);if(state.tab==='req'){try{localStorage.setItem('masarifi.seen',rsig(l));}catch(e){}setDot(false);}var sg=JSON.stringify(l);if(sg===window._rs)return;window._rs=sg;
@@ -1035,8 +1045,7 @@ function renderReqs(l){
   var pend=l.filter(function(r){return !r.done;}),fin=l.filter(function(r){return r.done;});
   function hd(t){var d=document.createElement('div');d.style.cssText='font-weight:700;margin:14px 4px 6px;font-size:14px';d.textContent=t;b.appendChild(d);}
   if(pend.length)hd('⏳ مستنية ('+pend.length+')');else b.insertAdjacentHTML('beforeend','<div class="empty">مفيش طلبات مستنية 🎉</div>');
-  pend.concat(fin).forEach(function(r,i){
-    if(r.done&&i===pend.length)hd('✅ اتجابت ('+fin.length+')');
+  function item(r){
     var c=document.createElement('div');c.className='card';if(r.done){c.style.opacity='.55';c.style.borderRight='4px solid #2e9e5b';}
     var h=document.createElement('div');h.style.cssText='font-size:12px;color:var(--muted);margin-bottom:6px';
     h.textContent=(r.done?'✅ ':'')+r.from+' · '+new Date(r.at).toLocaleString(LOCN,{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
@@ -1065,8 +1074,33 @@ function renderReqs(l){
     if(pw)body.appendChild(pw);
     if(r.done){
       if(window._fp===r.id){window._fp=null;setTimeout(function(){pi.focus();},50);}}
-    row.appendChild(dl);c.appendChild(row);b.appendChild(c);
-  });
+    row.appendChild(dl);c.appendChild(row);return c;
+  }
+  var hasSec=false;l.forEach(function(r){if(r.sec)hasSec=true;});
+  if(!hasSec){
+    pend.concat(fin).forEach(function(r,i){if(r.done&&i===pend.length)hd('✅ اتجابت ('+fin.length+')');b.appendChild(item(r));});
+  }else{
+    var order=(window._secs||[]).map(function(x){return x.name;});
+    var names=[],seenS={};
+    l.forEach(function(r){var n2=r.sec||'';if(!(n2 in seenS)){seenS[n2]=1;names.push(n2);}});
+    names.sort(function(a2,b2){if(a2==='')return 1;if(b2==='')return -1;var ia=order.indexOf(a2),ib=order.indexOf(b2);if(ia<0)ia=900+names.indexOf(a2);if(ib<0)ib=900+names.indexOf(b2);return ia-ib;});
+    if(!window._secOpen)window._secOpen={};
+    names.forEach(function(n2){
+      var items=l.filter(function(r){return (r.sec||'')===n2;});
+      var pn=items.filter(function(r){return !r.done;}).length;
+      var open=window._secOpen[n2]!==false;
+      var gc=document.createElement('div');gc.className='card';gc.style.cssText='padding:0;overflow:hidden';
+      var gh=document.createElement('button');gh.style.cssText='display:flex;width:100%;align-items:center;gap:8px;background:none;padding:14px;font-size:16px;font-weight:700;color:var(--ink);text-align:right;cursor:pointer;font-family:inherit';
+      var gn=document.createElement('span');gn.style.cssText='flex:1';gn.textContent=n2||'عام';
+      var gc2=document.createElement('span');gc2.style.cssText='font-size:13px;color:var(--muted);font-weight:400';gc2.textContent=(pn?pn+' مستنية':'كله تمام ✅')+' ('+items.length+')';
+      var ga=document.createElement('span');ga.style.cssText='color:var(--muted)';ga.textContent=open?'▾':'◂';
+      gh.appendChild(gn);gh.appendChild(gc2);gh.appendChild(ga);
+      var gb=document.createElement('div');gb.style.cssText='padding:0 14px 10px';gb.hidden=!open;
+      gh.onclick=function(){gb.hidden=!gb.hidden;window._secOpen[n2]=!gb.hidden;ga.textContent=gb.hidden?'◂':'▾';};
+      items.forEach(function(r){gb.appendChild(item(r));});
+      gc.appendChild(gh);gc.appendChild(gb);b.appendChild(gc);
+    });
+  }
 }
 var _lv='';function pollReq(){if(state.tab!=='req'||document.hidden||!navigator.onLine||!rtok()||localStorage.getItem('masarifi.hasinv')==='')return;rapi('/api/ver').then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.v!==_lv){_lv=d.v;loadReq();setTimeout(loadReq,3000);setTimeout(loadReq,10000);}}).catch(function(){});}
 var _ws=null,_wsOk=false,_wsN=0,_wsBack=1000;
@@ -1526,7 +1560,11 @@ $('boxAdd').onclick=function(){var n=$('boxName').value.trim(),a=numOf($('boxAmt
   document.getElementById('menuBtn').onclick=function(e){e.stopPropagation();menu.hidden=!menu.hidden;};
   document.addEventListener('click',function(){menu.hidden=true;});
   document.getElementById('mAcc').onclick=function(){menu.hidden=true;document.getElementById('accScreen').hidden=false;};
-  document.getElementById('mSet').onclick=function(){menu.hidden=true;document.getElementById('setScreen').hidden=false;};
+  document.getElementById('mSet').onclick=function(){menu.hidden=true;document.getElementById('setScreen').hidden=false;secsLoad();};
+  var secAddBtn=document.getElementById('secAdd');
+  if(secAddBtn)secAddBtn.onclick=function(){var inp=document.getElementById('secNm');var v=(inp.value||'').trim();if(!v)return;if((window._secs||[]).some(function(x){return x.name===v;})){inp.value='';return;}window._secs=(window._secs||[]).concat([{id:'s'+Date.now().toString(36),name:v}]);inp.value='';secsSave();};
+  var secNmInp=document.getElementById('secNm');
+  if(secNmInp)secNmInp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();secAddBtn.click();}};
   document.querySelectorAll('.pback').forEach(function(b){b.onclick=function(){b.closest('.panel').hidden=true;};});
 })();
 
@@ -1636,7 +1674,7 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 'تسجيل الدخول بحساب جوجل والنسخة الاحتياطية هيتضافوا في الخطوة الجاية. لحد ما ده يحصل، بياناتك محفوظة على الجهاز ده بس.':'Google sign-in and backup are coming in the next step. Until then your data is saved on this device only.',
 'الإعدادات':'Settings','المظهر':'Theme','☀️ فاتح':'☀️ Light','🌙 غامق':'🌙 Dark','تلقائي':'Auto','اللون':'Color','اللغة':'Language',
 'سجل بالصوت':'Record by voice','اكتب أو قول: 30 أرز':'Type or say: 30 أرز','سجل':'Add','يوم':'Day','أسبوع':'Week','شهر':'Month',
-'مصروف النهاردة':"Today's spending",'جنيه':'EGP','ج.م':'EGP','مصروف الشهر':"This month's spending",'صافي الشهر':'Net this month','حد الشهر (اختياري):':'Monthly limit (optional):','من غير حد':'No limit',
+'مصروف النهاردة':"Today's spending",'جنيه':'EGP','ج.م':'EGP','مصروف الشهر':"This month's spending",'صافي الشهر':'Net this month','أقسام الطلبات':'Request sections','اسم القسم الجديد':'New section name','الأقسام دي بتظهر لمراتك في صفحة الطلب تختار منها (زي: قسم الثلاجة، قسم البهارات)':'These appear on your wife\'s request page for her to pick from (e.g. Fridge, Spices)','عام':'General','حد الشهر (اختياري):':'Monthly limit (optional):','من غير حد':'No limit',
 'إجمالي الدخل':'Total income','الكروت اللي عينها مفتوحة بس هي اللي بتتحسب':'Only cards with the eye open are counted','ضيف مصدر دخل':'Add income source',
 'الاسم (زي: شغل الشركة)':'Name (e.g. Salary)','المبلغ':'Amount','ضيف':'Add','الصافي الشهر ده (الدخل − المصاريف)':'Net this month (income − expenses)','باقي عليك الشهر ده':'Left to pay this month',
 'ضيف دين أو قسط شهري':'Add a debt or monthly installment','الاسم (زي: قسط، إيجار)':'Name (e.g. installment, rent)','القسط':'Installment',
