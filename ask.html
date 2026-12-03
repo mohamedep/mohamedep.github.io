@@ -171,7 +171,7 @@ var sig='',cur=[],lv='';
 var secs=[];
 var _bk=[],_bkSkip=0,_bkClosing=null;
 function bkPush(id,fn){_bk.push({id:id,fn:fn});try{history.pushState({bk:id},'')}catch(e){}}
-function bkDone(id){var i=-1,k;for(k=_bk.length-1;k>=0;k--)if(_bk[k].id===id){i=k;break}if(i<0)return;_bk.splice(i,1);if(_bkClosing===id)return;if(i===_bk.length){_bkSkip++;try{history.back()}catch(e){_bkSkip--}}}
+function bkDone(id){var i=-1,k;for(k=_bk.length-1;k>=0;k--)if(_bk[k].id===id){i=k;break}if(i<0)return;_bk.splice(i,1);if(_bkClosing===id)return;if(i===_bk.length){_bkSkip++;setTimeout(function(){try{history.back()}catch(e){_bkSkip--}},0)}}
 window.addEventListener('popstate',function(e){if(_bkSkip){_bkSkip--;return}var t=_bk[_bk.length-1];if(t){_bkClosing=t.id;t.fn();_bkClosing=null}});
 try{history.replaceState({pg:'ask'},'')}catch(e){}
 function loadSecs(){fetch(API+'/api/ask/'+code+'/sections').then(function(r){return r.ok?r.json():[]}).then(function(l){secs=l}).catch(function(){})}
