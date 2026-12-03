@@ -214,7 +214,8 @@
   #catSheet[hidden]{display:none}
   .cs-search{padding:10px 16px; background:var(--card); border-bottom:1px solid var(--line)}
   .cs-search input{width:100%; border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:16px; font-family:inherit; font-weight:700; outline:none}
-  .cs-list{flex:1; overflow:auto; background:var(--card)}
+  .cs-list{flex:1; overflow:auto; background:var(--card); padding-bottom:80px}
+  .cs-fab{position:absolute; bottom:18px; left:18px; width:54px; height:54px; border-radius:50%; border:none; background:var(--accent); color:#fff; font-size:30px; line-height:1; box-shadow:0 4px 14px rgba(15,118,110,.45); z-index:62; cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; font-family:inherit}
   .cs-main,.cs-sub{display:flex; align-items:center; gap:12px; width:100%; border:none; background:transparent; font-family:inherit; cursor:pointer; text-align:start; color:var(--ink)}
   .cs-main{padding:14px 16px 8px; font-size:17px; font-weight:700; border-top:1px solid var(--line)}
   .cs-row{display:flex; align-items:center; border-top:1px solid var(--line)}
@@ -232,6 +233,14 @@
   .cs-add{display:block; width:100%; text-align:start; border:none; border-top:1px solid var(--line); background:transparent; color:var(--accent);
     font-family:inherit; font-size:15px; font-weight:700; padding:14px 16px; cursor:pointer}
   .cs-addsub{border-top:none; padding:8px 28px 12px; font-size:14px}
+  .ce-trow,.ce-prow{display:flex; align-items:center; justify-content:space-between; gap:10px; border-top:1px solid var(--line); padding:10px 0; font-size:15px; font-weight:700; color:var(--ink)}
+  .ce-trow[hidden],.ce-prow[hidden]{display:none}
+  .ce-sw{width:48px; height:28px; border-radius:14px; border:none; background:var(--line); position:relative; cursor:pointer; flex:none; padding:0; transition:background .15s}
+  .ce-sw span{position:absolute; top:3px; right:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:right .15s}
+  .ce-sw[aria-pressed="true"]{background:var(--accent)}
+  .ce-sw[aria-pressed="true"] span{right:calc(100% - 25px)}
+  #ceParent{display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:inherit; font-weight:700; font-size:14px; padding:6px 10px; cursor:pointer; max-width:62%}
+  #ceParent .cs-ico{width:28px; height:28px; font-size:13px}
   #catEdit{position:absolute; inset:0; background:rgba(0,0,0,.4); z-index:70; display:flex; align-items:center; justify-content:center; padding:20px}
   #catEdit[hidden]{display:none}
   .ce-box{background:var(--card); border-radius:16px; padding:18px; width:100%; max-width:340px; display:flex; flex-direction:column; gap:10px}
@@ -530,9 +539,12 @@
     <div class="as-head"><button id="csBack" title="رجوع">→</button><h2>اختار الفئة</h2></div>
     <div class="cs-search"><input id="csSearch" type="text" placeholder="بحث" autocomplete="off"></div>
     <div class="cs-list" id="csList"></div>
+    <button type="button" id="csFab" class="cs-fab" aria-label="إضافة فئة">＋</button>
     <div id="catEdit" hidden>
       <div class="ce-box">
         <h3 id="ceTitle"></h3>
+        <div class="ce-trow" id="ceToggleRow" hidden><span>إضافة قسم رئيسي</span><button type="button" id="ceToggle" class="ce-sw" aria-pressed="true"><span></span></button></div>
+        <div class="ce-prow" id="ceParentRow" hidden><span>القسم الرئيسي</span><button type="button" id="ceParent"><span class="cs-ico" id="ceParentIco">📁</span><span id="ceParentName">اختار</span></button></div>
         <input id="ceName" type="text" placeholder="الاسم" autocomplete="off">
         <input id="ceIco" type="text" placeholder="أيقونة (إيموجي)" maxlength="4" autocomplete="off">
         <div id="ceMsg" class="as-hint"></div>
@@ -1412,16 +1424,19 @@ function renderSheet(q){
     var wrap=document.createElement('div');wrap.className='cs-row';
     var m=document.createElement('button');m.type='button';m.className='cs-main'+(asMain===c&&!asSub?' cs-sel':'');
     m.innerHTML='<span class="cs-ico">'+icon(CAT_ICO[c]||'📦')+'</span><span></span>';m.lastChild.textContent=c;
-    m.onclick=function(){asCatManual=true;asSetCat(c,'');$('catSheet').hidden=true;};
+    m.onclick=function(){
+      if(all.length){csOpen[c]=!csOpen[c];renderSheet($('csSearch').value);return;}
+      asCatManual=true;asSetCat(c,'');$('catSheet').hidden=true;
+    };
     wrap.appendChild(m);
     wrap.appendChild(pencil(function(){openCatEdit(c,null);}));
-    if(all.length){
-      var ar=document.createElement('button');ar.type='button';ar.className='cs-arrow';ar.textContent=open?'▴':'▾';
-      ar.onclick=function(){csOpen[c]=!csOpen[c];renderSheet($('csSearch').value);};
-      wrap.appendChild(ar);
-    }
     L.appendChild(wrap);
     if(open){
+      var pr=document.createElement('div');pr.className='cs-row cs-subrow';
+      var pb=document.createElement('button');pb.type='button';pb.className='cs-sub'+(asMain===c&&!asSub?' cs-sel':'');
+      pb.innerHTML='<span class="cs-ico">'+icon(CAT_ICO[c]||'📦')+'</span><span></span>';pb.lastChild.textContent='بدون فرعية';
+      pb.onclick=function(){asCatManual=true;asSetCat(c,'');$('catSheet').hidden=true;};
+      pr.appendChild(pb);L.appendChild(pr);
       subs.forEach(function(x){
         var r=document.createElement('div');r.className='cs-row cs-subrow';
         var b=document.createElement('button');b.type='button';b.className='cs-sub'+(asMain===c&&asSub===x[0]?' cs-sel':'');
@@ -1430,15 +1445,31 @@ function renderSheet(q){
         r.appendChild(b);r.appendChild(pencil(function(){openCatEdit(c,x[0]);}));
         L.appendChild(r);
       });
-      if(!q){var ad=document.createElement('button');ad.type='button';ad.className='cs-add cs-addsub';ad.textContent='＋ فئة فرعية في «'+c+'»';ad.onclick=function(){openCatEdit(c,'');};L.appendChild(ad);}
+
     }
   });
-  if(!q){var an=document.createElement('button');an.type='button';an.className='cs-add';an.textContent='＋ فئة رئيسية جديدة';an.onclick=function(){openCatEdit('',null);};L.appendChild(an);}
+
 }
+(function(){var f=document.getElementById('csFab');if(!f)return;
+  f.onclick=function(ev){ev.stopPropagation();openCatEdit('',null);};
+})();
 var ceMode=null;
+function ceParentLabel(p){
+  $('ceParentIco').textContent=CAT_ICO[p]||'📁';
+  $('ceParentName').textContent=p;
+  $('ceToggle').setAttribute('aria-pressed','false');
+  $('ceParentRow').hidden=false;
+  $('ceTitle').textContent='إضافة فئة فرعية';
+}
 function openCatEdit(c,sub){
   ceMode={c:c,sub:sub};
   var isSub=sub!==null, isNew=isSub?sub==='':c==='';
+  $('ceToggleRow').hidden=!isNew;
+  $('ceParentRow').hidden=!(isNew&&isSub);
+  if(isNew){
+    $('ceToggle').setAttribute('aria-pressed',isSub?'false':'true');
+    if(isSub)ceParentLabel(c);
+  }
   $('ceTitle').textContent=(isNew?'إضافة ':'تعديل ')+(isSub?'فئة فرعية':'فئة رئيسية');
   var curIco=isSub?((SUBS[c].filter(function(x){return x[0]===sub;})[0]||[])[1]||'•'):(isNew?'📁':(CAT_ICO[c]||'📦'));
   $('ceName').value=isSub?sub:c; $('ceIco').value=curIco;
@@ -1447,6 +1478,18 @@ function openCatEdit(c,sub){
   $('catEdit').hidden=false;$('ceName').focus();
 }
 function closeCatEdit(){$('catEdit').hidden=true;ceMode=null;}
+$('ceToggle').onclick=function(){
+  var toMain=$('ceToggle').getAttribute('aria-pressed')!=='true';
+  $('ceToggle').setAttribute('aria-pressed',toMain?'true':'false');
+  $('ceParentRow').hidden=toMain;
+  if(toMain){ceMode={c:'',sub:null};$('ceTitle').textContent='إضافة فئة رئيسية';$('ceName').value='';}
+  else{var p=(ceMode&&ceMode.c)||asMain||CATS[0];ceMode={c:p,sub:''};ceParentLabel(p);$('ceName').value='';}
+};
+$('ceParent').onclick=function(){
+  dlgPick('القسم الرئيسي','الفئة الفرعية هتتحط تحت القسم ده',CATS.map(function(c){return [c,c];}),function(p){
+    ceMode={c:p,sub:''};ceParentLabel(p);
+  });
+};
 $('ceCancel').onclick=closeCatEdit;
 $('ceSave').onclick=function(){
   var name=$('ceName').value.trim(), ico=$('ceIco').value.trim(), c=ceMode.c, sub=ceMode.sub;
