@@ -716,6 +716,7 @@ document.querySelectorAll('#rangeSeg button').forEach(function(b){b.classList.to
     tb.appendChild(bar);
   });
   if(!todays.length){tb.appendChild(emptyState(rng==='day'?'مفيش مصاريف النهاردة.':'مفيش مصاريف في الفترة دي.'));}
+  tb.parentElement.hidden=!tb.children.length;
 
   var tl=$('todayList');tl.innerHTML='';
   var tds={};todays.forEach(function(e){tds[e.date]=(tds[e.date]||0)+e.amount;});
