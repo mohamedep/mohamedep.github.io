@@ -1,4 +1,4 @@
-const C='masarifi-v53';
+const C='masarifi-v54';
 const FILES=['./','./index.html','./manifest.webmanifest','./icon.svg','./icon-192.png','./badge-96.png','./ask.html','./fonts/Cairo-400.woff','./fonts/Cairo-600.woff','./fonts/Cairo-700.woff'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='masarifi-meta').map(x=>caches.delete(x)))));self.clients.claim();});
