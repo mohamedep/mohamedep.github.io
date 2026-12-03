@@ -1372,6 +1372,7 @@ function fillCards(sel){
   var sel=$('asCard');sel.innerHTML='';var o=document.createElement('option');o.value='';o.textContent='من أي كارت؟ (اختياري)';sel.appendChild(o);
   state.income.forEach(function(c){var x=document.createElement('option');x.value=c.id;x.textContent=c.name;sel.appendChild(x);});
 }
+function lastCat(){try{var v=localStorage.getItem('masarifi.lastcat');if(v&&CATS.indexOf(v)>=0)return v;}catch(e2){}return 'أكل';}
 function openAdd(e){
   fillCards();
   asEdit=e?e.id:null; asCatManual=!!e;
@@ -1382,7 +1383,7 @@ function openAdd(e){
   $('asNote').value=e?e.item:'';
   $('asDate').value=e?e.date:todayStr();
   $('asTime').value=pad2(d.getHours())+':'+pad2(d.getMinutes());
-  asSetCat(e?e.category:'أخرى',e?e.sub:'');$('asCard').value=(e&&e.card)||''; $('asHint').textContent='';
+  asSetCat(e?e.category:lastCat(),e?e.sub:'');$('asCard').value=(e&&e.card)||''; $('asHint').textContent='';
   $('addScreen').hidden=false;$('catSheet').hidden=true;
   if(!e)$('asAmount').focus();
 }
@@ -1506,6 +1507,7 @@ $('asSave').onclick=function(){
   }else{
     state.expenses.push({id:uid(),item:item,amount:amt,category:cat,sub:sub,card:card,date:date,ts:ts});
   }
+  try{localStorage.setItem('masarifi.lastcat',cat);}catch(e2){}
   save();closeAdd();render();
 };
 if(SR){
