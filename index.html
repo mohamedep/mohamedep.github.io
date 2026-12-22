@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -23,6 +23,9 @@
     --red:#b91c1c; --red-soft:#fdeaea; --green:#15803d;
   }
   *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  html{touch-action:pan-x pan-y}
+  body{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:pan-x pan-y}
+  input,textarea,select,[contenteditable="true"]{-webkit-user-select:text; user-select:text; -webkit-touch-callout:default}
   html,body{height:100%}
   body{
     font-family:'Cairo',-apple-system,'Segoe UI',Tahoma,Arial,sans-serif;
@@ -159,6 +162,9 @@
   .empty .em svg.ic-svg{width:40px; height:40px; color:#b8b0a6}
   .empty .em{font-size:34px; display:block; margin-bottom:8px}
 
+  #upBar{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;z-index:400;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;box-shadow:0 -3px 14px rgba(0,0,0,.2)}
+  #upBar[hidden]{display:none}
+  #upBar button{border:none;background:#fff;color:var(--accent);border-radius:9px;padding:7px 14px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;flex:none}
   nav{
     position:fixed; bottom:0; left:0; right:0; max-width:480px; margin:0 auto;
     background:var(--card); border-top:1px solid var(--line);
@@ -180,7 +186,7 @@
   #dlgBox .lk-f h3,#dlgBox #dlgMsg{flex:none}
   #dlgOpts{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:2px 2px 4px}
   #dlgBtns{flex:none}
-  #dlgMsg{font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word;margin-bottom:16px;user-select:text}
+  #dlgMsg{font-size:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word;margin-bottom:16px}
   #dlgBtns{display:flex;gap:10px}
   #dlgBtns button{flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
   #dlgBtns button.ok{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -382,6 +388,7 @@
   <div class="set-t">أقسام الطلبات</div><div class="entry-hint" style="margin:-4px 0 8px">الأقسام دي بتظهر لمراتك في صفحة الطلب تختار منها (زي: قسم الثلاجة، قسم البهارات)</div>
   <div class="opts"><input id="secNm" type="text" maxlength="40" placeholder="اسم القسم الجديد"><button id="secAdd">ضيف</button></div>
   <div id="secList"></div>
+  <div class="set-t">النسخة</div><div class="opts"><button id="verBtn">🔄 تحديث التطبيق</button></div><div class="entry-hint" id="verSt"></div>
 </div></div>
 
 <main>
@@ -1909,6 +1916,44 @@ if(!sessGet()&&!localStorage.getItem('masarifi.gate')&&!/[?&](add|tab)=/.test(lo
 load();
 if(!state.boxes){state.boxes=[{id:uid(),name:'صندوق الطوارئ',hist:[{from:monthStr(),amt:0}],w:[]},{id:uid(),name:'صندوق التطوير',hist:[{from:monthStr(),amt:0}],w:[]}];}
 render();
+})();
+</script>
+<div id="upBar" hidden><span id="upTxt">فيه تحديث جديد للتطبيق</span><button type="button" id="upBtn">تحديث</button></div>
+<script>
+(function(){
+  var BUILD='v65';
+  var bar=document.getElementById('upBar'),btn=document.getElementById('upBtn'),txt=document.getElementById('upTxt');
+  function place(){var nv=document.querySelector('nav');if(bar&&nv&&nv.offsetHeight)bar.style.bottom=nv.offsetHeight+'px';}
+  function show(){if(!bar)return;place();bar.hidden=false;}
+  function hide(){if(bar)bar.hidden=true;}
+  function check(){
+    if(!navigator.onLine)return;
+    fetch('./sw.js?nc='+Date.now(),{cache:'no-store'}).then(function(r){return r.text();}).then(function(t){
+      var m=t.match(/const C='([^']+)'/);if(!m)return;
+      var srv=m[1].replace(/^masarifi-/,'');
+      if(srv&&srv!==BUILD)show();else hide();
+    }).catch(function(){});
+  }
+  function applyUpdate(){
+    if(txt)txt.textContent='بنحدّث…';if(btn)btn.disabled=true;
+    var p=(('caches' in window)?caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}):Promise.resolve());
+    p.then(function(){if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)return navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update();}));});})
+     .catch(function(){}).then(function(){setTimeout(function(){location.reload();},150);});
+  }
+  if(btn)btn.onclick=applyUpdate;
+  var vb=document.getElementById('verBtn');if(vb)vb.onclick=applyUpdate;
+  var st=document.getElementById('verSt');if(st)st.textContent='النسخة الحالية: '+BUILD;
+  window.MS_BUILD=BUILD;window.msCheckBuild=check;
+  window.addEventListener('online',check);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)check();});
+  setInterval(check,300000);
+  setTimeout(check,1200);
+})();
+(function(){
+  function isField(t){return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);}
+  ['contextmenu','selectstart','dblclick','gesturestart'].forEach(function(ev){
+    document.addEventListener(ev,function(e){if(!isField(e.target))e.preventDefault();},{passive:false});
+  });
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(function(){});</script></body>
