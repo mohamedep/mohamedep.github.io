@@ -161,7 +161,7 @@
   .empty .em svg.ic-svg{width:40px; height:40px; color:#b8b0a6}
   .empty .em{font-size:34px; display:block; margin-bottom:8px}
 
-  #upBar{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;z-index:400;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;box-shadow:0 -3px 14px rgba(0,0,0,.2)}
+  #upBar{position:fixed;left:0;right:0;top:0;max-width:480px;margin:0 auto;z-index:400;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;box-shadow:0 3px 14px rgba(0,0,0,.2)}
   #upBar[hidden]{display:none}
   #upBar button{border:none;background:#fff;color:var(--accent);border-radius:9px;padding:7px 14px;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;flex:none}
   nav{
@@ -1922,9 +1922,9 @@ render();
 <div id="upBar" hidden><span id="upTxt">فيه تحديث جديد للتطبيق</span><button type="button" id="upBtn">تحديث</button></div>
 <script>
 (function(){
-  var BUILD='v66';
+  var BUILD='v67';
   var bar=document.getElementById('upBar'),btn=document.getElementById('upBtn'),txt=document.getElementById('upTxt');
-  function place(){var nv=document.querySelector('nav');if(bar&&nv&&nv.offsetHeight)bar.style.bottom=nv.offsetHeight+'px';}
+  function place(){if(bar)bar.style.top='0';}
   function show(){if(!bar)return;place();bar.hidden=false;}
   function hide(){if(bar)bar.hidden=true;}
   function check(){
