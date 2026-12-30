@@ -15,7 +15,6 @@
   @font-face{font-family:'Cairo';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/Cairo-400.woff) format('woff')}
   @font-face{font-family:'Cairo';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/Cairo-600.woff) format('woff')}
   @font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/Cairo-700.woff) format('woff')}
-  @font-face{font-family:'Cairo';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/Cairo-800.woff) format('woff')}
   input,button,select,textarea{font-family:inherit;font-weight:600}
   :root{
     --bg:#f5f2ee; --card:#ffffff; --ink:#1c1917; --muted:#78716c;
@@ -393,11 +392,11 @@
 
 <main>
   <div class="entry">
-    <button class="icon-btn" id="micBtn" title="سجل بالصوت">🎙️</button>
+    <button class="icon-btn" id="micBtn" title="سجل بالصوت" aria-label="سجل بالصوت">🎙️</button>
     <input id="entryInput" type="text" placeholder="اكتب أو قول: 30 أرز" autocomplete="off">
-    <button class="icon-btn add" id="addBtn" title="سجل">＋</button>
+    <button class="icon-btn add" id="addBtn" title="سجل" aria-label="سجل">＋</button>
   </div>
-  <div class="entry-hint" id="entryHint"></div>
+  <div class="entry-hint" id="entryHint" role="status" aria-live="polite"></div>
 
   <section id="tab-today">
     <div class="seg" id="rangeSeg">
@@ -425,9 +424,9 @@
 
   <section id="tab-month" hidden>
     <div class="month-nav">
-      <button id="prevM">‹</button>
+      <button id="prevM" aria-label="الشهر اللي فات">‹</button>
       <div class="mname" id="monthName"></div>
-      <button id="nextM">›</button>
+      <button id="nextM" aria-label="الشهر اللي جاي">›</button>
     </div>
     <div class="card">
       <div class="total-line">
@@ -546,9 +545,9 @@
 </main>
 
 <div id="addScreen" hidden>
-  <div class="as-head"><button id="asBack" title="رجوع">→</button><h2 id="asTitle">إضافة مصروف</h2></div>
+  <div class="as-head"><button id="asBack" title="رجوع" aria-label="رجوع">→</button><h2 id="asTitle">إضافة مصروف</h2></div>
   <div class="as-body">
-    <div class="as-row"><span class="as-cur">ج.م</span><input id="asAmount" type="text" inputmode="decimal" placeholder="المبلغ" autocomplete="off"><button class="as-mic" id="asMic" title="سجل بالصوت">🎙️</button></div>
+    <div class="as-row"><span class="as-cur">ج.م</span><input id="asAmount" type="text" inputmode="decimal" placeholder="المبلغ" autocomplete="off"><button class="as-mic" id="asMic" title="سجل بالصوت" aria-label="سجل بالصوت">🎙️</button></div>
     <div class="as-row"><span class="cs-ico" id="asCatIco">📦</span><button type="button" id="asCatBtn" class="as-catbtn">أخرى</button></div>
     <select id="asCard" hidden></select>
     <div class="as-row"><span class="ico">☰</span><input id="asNote" type="text" placeholder="الملاحظات (زي: أرز)" autocomplete="off"></div>
@@ -556,7 +555,7 @@
   </div>
   <div class="as-hint" id="asHint"></div>
   <div id="catSheet" hidden>
-    <div class="as-head"><button id="csBack" title="رجوع">→</button><h2>اختار الفئة</h2></div>
+    <div class="as-head"><button id="csBack" title="رجوع" aria-label="رجوع">→</button><h2>اختار الفئة</h2></div>
     <div class="cs-search"><input id="csSearch" type="text" placeholder="بحث" autocomplete="off"></div>
     <div class="cs-list" id="csList"></div>
     <button type="button" id="csFab" class="cs-fab" aria-label="إضافة فئة">＋</button>
@@ -575,11 +574,11 @@
   <button class="as-save" id="asSave">إضافة معاملة</button>
 </div>
 
-<nav>
+<nav aria-label="أقسام التطبيق">
   <button data-tab="month"><span class="ic" data-i="cal"></span>الشهر</button>
   <button data-tab="today" class="active"><span class="ic" data-i="list"></span>التقرير</button>
   <button data-tab="income"><span class="ic" data-i="wallet"></span>الدخل</button>
-  <button class="add-fab" id="fab" title="سجل مصروف">+</button>
+  <button class="add-fab" id="fab" title="سجل مصروف" aria-label="سجل مصروف">+</button>
   <button data-tab="debts"><span class="ic" data-i="card"></span>الديون</button>
   <button data-tab="sav"><span class="ic" data-i="bag"></span>المدخرات</button>
   <button data-tab="req"><span class="ic" data-i="cart"></span>طلبات</button>
@@ -592,6 +591,7 @@ var LOCN=(function(){try{return JSON.parse(localStorage.getItem('masarifi.prefs'
 var APP_NAME='فيم أنفقت؟'; // اسم التطبيق: اتغيّر من السطر ده بس
 document.title=APP_NAME;document.getElementById('appTitle').textContent=APP_NAME;
 var STORE_KEY='masarifi.v1';
+function fetchT(url,opt,ms){opt=opt||{};if(!window.AbortController)return fetch(url,opt);var c=new AbortController();opt.signal=c.signal;var t=setTimeout(function(){c.abort();},ms||20000);return fetch(url,opt).then(function(r){clearTimeout(t);return r;},function(e){clearTimeout(t);throw e;});}
 var CATS=['أكل','مواصلات','فواتير','شغل','اشتراكات','الصحة','التسوق','الترفيه','التعليم','الأسرة','السفر','السحب النقدي','استثمار','تأمينات','أخرى'];
 var KEYWORDS={
   'أكل':['أرز','رز','أكل','اكل','قهوة','قهوه','شاي','عشا','عشاء','غدا','غداء','فطار','فطار','فول','طعمية','كشري','فراخ','لحمة','لحم','عيش','خبز','مياه','ميه','عصير','ساندوتش','بيتزا','برجر','حليب','لبن','جبنة','جبنه','بيض','خضار','فاكهة','فواكه','شيبسي','حلويات','حلو','مطعم','كافيه','كوفي','دونر','شاورما','سمك','فراخ','زبادي','سكر','مكرونة','مكرونه','محشي','كفتة','بطاطس','تمر','عسل'],
@@ -644,14 +644,15 @@ function parseEntry(text){
 
 var state={expenses:[],income:[],debts:[],goals:[],limit:null,boxes:null,viewMonth:monthStr(),tab:'today',editing:null};
 function load(){
+  var raw=null;
+  try{raw=localStorage.getItem(STORE_KEY);}catch(e){}
   try{
-    var raw=localStorage.getItem(STORE_KEY);
     if(raw){var d=JSON.parse(raw); if(d.expenses)state.expenses=d.expenses; if(d.income)state.income=d.income; if(d.debts)state.debts=d.debts; if(d.goals)state.goals=d.goals; if(typeof d.limit==='number')state.limit=d.limit; if(Array.isArray(d.boxes))state.boxes=d.boxes; if(d.cats&&d.cats.length&&d.subs&&d.icons){CATS=d.cats;SUBS=d.subs;CAT_ICO=d.icons;if(d.kw)KEYWORDS=d.kw;}}
-  }catch(e){}
+  }catch(e){try{if(raw&&!localStorage.getItem(STORE_KEY+'.corrupt'))localStorage.setItem(STORE_KEY+'.corrupt',raw);}catch(e2){}}
 }
 function save(){
   if(typeof schedBackup==='function')schedBackup();
-  try{localStorage.setItem(STORE_KEY,JSON.stringify({expenses:state.expenses,income:state.income,debts:state.debts,goals:state.goals,limit:state.limit,boxes:state.boxes,cats:CATS,subs:SUBS,icons:CAT_ICO,kw:KEYWORDS}));}catch(e){}
+  try{localStorage.setItem(STORE_KEY,JSON.stringify({expenses:state.expenses,income:state.income,debts:state.debts,goals:state.goals,limit:state.limit,boxes:state.boxes,cats:CATS,subs:SUBS,icons:CAT_ICO,kw:KEYWORDS}));}catch(e){try{setHint('مساحة التخزين مليانة، معرفناش نحفظ. خد نسخة احتياطية وفضّي مساحة.',true);}catch(e2){}}
 }
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 
@@ -1018,7 +1019,7 @@ function switchTab(t,noPush){
   state.tab=t;
   ['today','month','income','debts','boxes','goals','req'].forEach(function(x){$('tab-'+x).hidden=(x!==sec);});
   document.querySelectorAll('.savSeg button').forEach(function(b){b.classList.toggle('on',b.dataset.sub===sec);b.onclick=function(){switchTab(b.dataset.sub);};});
-  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('active',b.dataset.tab===t);});
+  document.querySelectorAll('nav button').forEach(function(b){var on=b.dataset.tab===t;b.classList.toggle('active',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if(t==='req'){setDot(false);loadReq();}
   if(!noPush&&t!==pt){try{history.pushState({tab:t},'')}catch(e){}}
 }
@@ -1028,12 +1029,12 @@ var WORKER_URL='https://masarifi-api.mohamedsabriwork.workers.dev';
 var ASK_BASE=location.origin+'/ask.html?c=';
 function rtok(){var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}return (ss&&ss.token)||localStorage.getItem('masarifi.owner')||'';}
 function rapi(path,opt){opt=opt||{};opt.headers=Object.assign({authorization:'Bearer '+rtok()},opt.headers||{});
-  return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
+  return fetchT(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r;});}
 var _reAuthed=false;
 function reAuth(){
   if(_reAuthed){setOwn(true);return;}_reAuthed=true;
   var ss=null;try{ss=JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){}
-  if(ss&&ss.token){fetch(WORKER_URL+'/api/claim',{method:'POST',headers:{authorization:'Bearer '+ss.token}}).then(function(r){if(!r.ok)throw 0;loadReq();}).catch(function(){setOwn(true);});}
+  if(ss&&ss.token){fetchT(WORKER_URL+'/api/claim',{method:'POST',headers:{authorization:'Bearer '+ss.token}}).then(function(r){if(!r.ok)throw 0;loadReq();}).catch(function(){setOwn(true);});}
   else{try{localStorage.removeItem('masarifi.owner');}catch(e){}loadReq();}
 }
 function setOwn(no){$('ownNote').hidden=!no;$('invBox').hidden=!!no;$('reqList').hidden=!!no;if(no)reqNote('');}
@@ -1041,7 +1042,7 @@ function reqNote(t){var m=$('reqMsg');m.hidden=!t;m.textContent=t||'';}
 function loadReq(){
   if(WORKER_URL.indexOf('__')===0){reqNote('الطلبات لسه متفعلتش.');return;}
   if(!rtok()){
-    fetch(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){setOwn(true);});
+    fetchT(WORKER_URL+'/api/claim',{method:'POST'}).then(function(r){return r.ok?r.json():Promise.reject();}).then(function(d){localStorage.setItem('masarifi.owner',d.token);loadReq();}).catch(function(){setOwn(true);});
     return;
   }
   rapi('/api/invites').then(function(r){return r.json();}).then(function(l){setOwn(false);renderInv(l);}).catch(function(e){if(e&&e.status===401)reAuth();else reqNote('مفيش اتصال دلوقتي.');});
@@ -1221,7 +1222,7 @@ async function pushEnable(quiet){
     if(!rtok())return;
     if(Notification.permission!=='granted'){if(quiet)return;var p=await Notification.requestPermission();if(p!=='granted'){pst('الإذن مرفوض. فعّل الإشعارات للتطبيق من إعدادات الأندرويد');return;}}
     var reg=await navigator.serviceWorker.ready;
-    var k=(await (await fetch(WORKER_URL+'/api/push/key')).json()).key;if(!k){pst('الإشعارات مش متاحة دلوقتي');return;}
+    var k=(await (await fetchT(WORKER_URL+'/api/push/key')).json()).key;if(!k){pst('الإشعارات مش متاحة دلوقتي');return;}
     var sub=await reg.pushManager.getSubscription();
     if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8k(k)});
     var d=await (await rapi('/api/push/sub',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sub:sub.toJSON()})})).json();
@@ -1725,7 +1726,7 @@ var GCID='794659993548-13kasme9bm3iri6nmfau9thu6lmja336.apps.googleusercontent.c
 function sessGet(){try{return JSON.parse(localStorage.getItem('masarifi.sess')||'null');}catch(e){return null;}}
 function sessSet(x){if(x)localStorage.setItem('masarifi.sess',JSON.stringify(x));else localStorage.removeItem('masarifi.sess');}
 function wapi(path,opt){opt=opt||{};var ss=sessGet();opt.headers=Object.assign({authorization:'Bearer '+(ss?ss.token:'')},opt.headers||{});
-  return fetch(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r.json();});}
+  return fetchT(WORKER_URL+path,opt).then(function(r){if(!r.ok){var e=new Error('http');e.status=r.status;throw e;}return r.json();});}
 function accMsg(t){var m=$('accMsg');if(m)m.textContent=t||'';}
 function localHas(){return (state.expenses.length+state.income.length+state.debts.length+state.goals.length)>0;}
 var bkTimer=null,bkPending=false,gsiReady=false;
@@ -1754,7 +1755,7 @@ function afterLogin(){
 function onCred(resp){
   accMsg('بنسجّل دخولك…');
   var ot=localStorage.getItem('masarifi.owner');
-  fetch(WORKER_URL+'/api/auth/google',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+(ot||'')},body:JSON.stringify({credential:resp.credential})})
+  fetchT(WORKER_URL+'/api/auth/google',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+(ot||'')},body:JSON.stringify({credential:resp.credential})})
    .then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){sessSet(d);afterLogin();}).catch(function(){accMsg('تسجيل الدخول ما نفعش، جرّب تاني.');});
 }
 function loadGsi(){
@@ -1777,7 +1778,7 @@ function renderAcc(){
     var c2=mk('div','card');c2.appendChild(mk('div','','عندك كود ربط من جهاز تاني؟'));c2.firstChild.style.fontWeight='700';
     var inp=mk('input','acc-in');inp.id='linkIn';inp.placeholder='XXXX-XXXX';inp.maxLength=9;inp.autocapitalize='off';c2.appendChild(inp);
     var bt=mk('button','acc-b','اربط');bt.onclick=function(){var v=inp.value.trim();if(!v)return;accMsg('بنربط…');
-      fetch(WORKER_URL+'/api/link/redeem',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:v})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){sessSet(d);afterLogin();}).catch(function(){accMsg('الكود غلط أو خلص وقته.');});};c2.appendChild(bt);
+      fetchT(WORKER_URL+'/api/link/redeem',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:v})}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){sessSet(d);afterLogin();}).catch(function(){accMsg('الكود غلط أو خلص وقته.');});};c2.appendChild(bt);
     b.appendChild(c2);
     b.appendChild(mk('div','acc-m',''));b.lastChild.id='accMsg';
     if(gateOn){var sk=mk('button','acc-b','كمّل من غير تسجيل');sk.onclick=function(){gateDone();$('accScreen').hidden=true;};b.appendChild(sk);}
@@ -1921,7 +1922,7 @@ render();
 <div id="upBar" hidden><span id="upTxt">فيه تحديث جديد للتطبيق</span><button type="button" id="upBtn">تحديث</button></div>
 <script>
 (function(){
-  var BUILD='v65';
+  var BUILD='v66';
   var bar=document.getElementById('upBar'),btn=document.getElementById('upBtn'),txt=document.getElementById('upTxt');
   function place(){var nv=document.querySelector('nav');if(bar&&nv&&nv.offsetHeight)bar.style.bottom=nv.offsetHeight+'px';}
   function show(){if(!bar)return;place();bar.hidden=false;}
